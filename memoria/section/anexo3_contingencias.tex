@@ -1,0 +1,34 @@
+\clearpage
+\phantomsection
+\section*{Anexo 3: Gestión de Contingencias desde el Primer Entregable}
+\addcontentsline{toc}{section}{Anexo 3: Gestión de Contingencias desde el Primer Entregable}
+
+Durante la ejecución del proyecto desde la entrega inicial hasta la consolidación final del sistema en \textit{Marupeke Vision Studio}, el equipo ha afrontado contingencias de recursos humanos, retos técnicos de visión clásica y limitaciones de integración. La Tabla~\ref{tab:contingencias} documenta exclusivamente las contingencias reales registradas en la documentación del Entregable~2 y en el código fuente del repositorio.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Registro de contingencias documentadas desde el Entregable~1 hasta el Entregable~3.}
+  \label{tab:contingencias}
+  \begin{tabularx}{\textwidth}{@{}p{0.9cm}p{2.1cm}p{2.9cm}YY@{}}
+    \toprule
+    \textbf{ID} & \textbf{Tipo / Fase} & \textbf{Evidencia} & \textbf{Descripción de la contingencia} & \textbf{Medida correctiva aplicada} \\
+    \midrule
+    C-01 & Recursos Humanos (WP1, oct. 2026) & Portada y Actas 2--3 (\texttt{memoria-\allowbreak anterior.pdf}) & Baja de Javier Briongos Martín (JBM) en el Máster tras el Acta~2 (17/10/2026), reduciendo el grupo de 5 a 4 integrantes. & Reajuste del esfuerzo total máximo a $228\,\text{h}$ ($4\times 57\,\text{h}$) y redistribución de tareas de diseño, código y documentación entre EUA, HHD, HSM y HTS. \\
+    \addlinespace
+    C-02 & Técnica: iluminación (WP3.2, oct. 2026) & Acta~4 y Sec.~8.1 E2; \texttt{marupeke\_\allowbreak vision.py} & Colapso de Otsu global en zonas sombreadas (\SI{57.6}{\percent} precisión) y vaciado de bloques \texttt{\#} con umbral adaptativo de media. & Adopción de umbral adaptativo Gaussiano + máscara oscura, evolucionado en la versión final a segmentación multitécnica (Adaptativo + Canny + Otsu) y normalización polinomial IRLS 2D. \\
+    \addlinespace
+    C-03 & Técnica: detección de orden $N$ (WP4.3) & Sec.~5.3 E2; \texttt{marupeke\_\allowbreak vision.py} & Los bloques negros sólidos \texttt{\#} distorsionan los perfiles de proyección basados en intensidad bruta. & Sustitución por perfiles 1D de \textit{black-hat} direccional estrecho combinado con gradientes Sobel ($R_h, R_v$). \\
+    \addlinespace
+    C-04 & Técnica: falsos positivos y deriva (WP4--WP7) & \texttt{marupeke\_\allowbreak vision.py}, \texttt{marupeke\_\allowbreak camera\_app.py} & Riesgo de detecciones fantasma sobre fondos lisos y adherencia del flujo óptico KLT al fondo al retirar el tablero. & Introducción de 5 barreras consecutivas anti-falsos positivos y validación periódica \texttt{verify\_board\_quad\_present} con ocultado instantáneo tras $3$ frames perdidos. \\
+    \addlinespace
+    C-05 & Técnica: colisiones PyBullet (WP7) & \texttt{pick\_and\_\allowbreak place.py} & Fallo de memoria en \texttt{createCollisionShapeArray} al superar $16$ formas simultáneas en bandejas $N \ge 7$. & Agrupación de los tabiques de las bandejas compartimentadas en lotes de máximo $12$ formas en \texttt{create\_compartment\_grid}. \\
+    \addlinespace
+    C-06 & Técnica: renderizado GUI y 3D (WP7) & \texttt{marupeke\_\allowbreak camera\_app.py}, \texttt{vr\_robot\_ar.py} & Bloqueos de interfaz durante el cálculo CV/PyBullet y problemas de glifos en fuentes sobre X11. & Arquitectura concurrente en 4 hilos con instancia \texttt{p.DIRECT} aislada e iconos vectoriales propios dibujados sobre \texttt{Canvas}. \\
+    \addlinespace
+    C-07 & Integración y validación (WP8, dic. 2026) & Auditoría del repositorio Git & Ausencia en el árbol final del archivo \texttt{requirements.txt} y del script \texttt{verify\_pro.py} citado en la memoria Overleaf. & Documentación transparente como pruebas no verificadas en la Sección~7 y registro como acción de cierre prioritaria antes de la publicación definitiva. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Matriz inicial de riesgos del Entregable~1 y contingencias adicionales:} \completar[Incorporar la matriz de riesgos/contingencias definida en el Entregable~1 y cualquier incidencia adicional de calendario o hardware ocurrida fuera de las actas 2--4].

@@ -1,21 +1,30 @@
-\section{Conclusiones y Trabajo Futuro}
+\section{Conclusiones y Mejoras Futuras}
 
-El análisis integral del código fuente y los artefactos gráficos de \textbf{Marupeke Vision Studio} muestra una arquitectura completa y coherente construida íntegramente sobre \textbf{visión por computador clásica} y técnicas geométricas deterministas:
+\subsection{Conclusiones generales}
+
+El desarrollo e integración de \textbf{Marupeke Vision Studio} permite dar cumplimiento al objetivo global y a la estructura técnica planteada desde los entregables iniciales, demostrando la viabilidad de un sistema completo basado íntegramente en \textbf{visión por computador clásica} y razonamiento combinatorio determinista:
 \begin{itemize}
-  \item La combinación de segmentación multitécnica, perfiles 1D con \textit{black-hat} direccional y Sobel, cinco barreras anti-falsos positivos y normalización de iluminación IRLS proporciona una base sólida en código para abordar tableros $6\times 6$--$10\times 10$ sin selector manual ni modelos neuronales.
-  \item La separación en cuatro hilos (\texttt{capture}, \texttt{vision}, \texttt{vr\_pybullet} y Tkinter) evita bloqueos de interfaz y desacopla el cálculo de cinemática inversa y renderizado \textit{headless} del Franka Panda respecto al refresco visual.
-  \item La verificación local directa confirma la validez sintáctica de los siete módulos y el funcionamiento exacto, determinista y ultrarrápido (\SI{0.333}{\milli\second}) del resolutor \texttt{marupeke\_solver.py} y de su generador de explicaciones lógicas sobre el caso real de estudio.
+  \item \textbf{Percepción clásica sin redes neuronales (OP-2, OP-3):} la combinación de segmentación multitécnica (umbral adaptativo Gaussiano, Canny dilatado y Otsu), perfiles espectrales 1D con \textit{black-hat} direccional y gradientes Sobel, cinco barreras anti-falsos positivos y normalización 2D de iluminación mediante ajuste polinomial IRLS aborda de forma robusta la detección automática de tableros de dimensión variable sin requerir entrenamiento ni GPU.
+  \item \textbf{Resolución combinatoria exacta y explicable (OP-4):} la verificación local directa sobre \texttt{marupeke\_solver.py} confirma el \SI{100}{\percent} de resolución y unicidad sobre $75$ tableros entre $4\times 4$ y $10\times 10$ con tiempos medios entre \SI{0.109}{\milli\second} y \SI{4.155}{\milli\second} (y \SI{0.333}{\milli\second} en el tablero real $6\times 6$), cumpliendo holgadamente el requisito PR-04 y generando explicaciones causales legibles.
+  \item \textbf{Arquitectura concurrente y multimodal (OP-5):} la separación en cuatro hilos (\texttt{capture}, \texttt{vision}, \texttt{vr\_pybullet} y Tkinter) desacopla la cinemática inversa y el renderizado \textit{headless} del brazo Franka Panda del bucle gráfico, permitiendo ofrecer sobre un mismo núcleo visual Realidad Aumentada por homografía inversa, Tutor lógico paso a paso, Robot VR compuesto por máscara de segmentación sobre el vídeo real (\texttt{solvePnPGeneric}) y simulación física \textit{pick-and-place} en PyBullet.
 \end{itemize}
 
-\subsection{Limitaciones y carencias detectadas en el repositorio}
+\subsection{Limitaciones detectadas}
 
-Durante la inspección exhaustiva del repositorio se identificaron las siguientes limitaciones prácticas:
+Durante la auditoría técnica final del repositorio se han identificado las siguientes limitaciones que conviene registrar con transparencia:
 \begin{enumerate}
-  \item \textbf{Falta de \texttt{requirements.txt} y scripts de prueba:} el repositorio no incluye un archivo de dependencias con versiones fijadas ni el script de regresión \texttt{verify\_pro.py} mencionado en \texttt{memoria\_overleaf/main.tex}, lo que impide reproducir automáticamente dicha batería.
-  \item \textbf{Parámetros intrínsecos aproximados en pose 3D:} \texttt{estimate\_board\_pose} asume distancia focal $f = 0.90\max(W,H)$, centro óptico exacto y distorsión nula, lo cual es suficiente para AR/VR sobre webcams estándar pero introduce incertidumbre métrica frente a una calibración intrínseca dedicada.
-  \item \textbf{Dependencia de entorno para ejecución completa:} la ejecución de la interfaz gráfica, la cámara en directo y PyBullet requiere \texttt{opencv-python}, \texttt{numpy}, \texttt{pillow}, \texttt{pybullet}, \texttt{python3-tk} y acceso a dispositivo de vídeo o entorno gráfico, no disponibles en este entorno de verificación sin cabeza ni dependencias externas instaladas.
+  \item \textbf{Ausencia de \texttt{requirements.txt} y scripts de prueba automatizados:} el repositorio actual no incluye un manifiesto de dependencias con versiones fijadas ni la batería de regresión \texttt{verify\_pro.py} (ni pruebas \texttt{pytest}) citada en la documentación previa, impidiendo reproducir automáticamente dichas comprobaciones sin intervención manual.
+  \item \textbf{Acotación de dimensiones en cámara frente a imagen estática:} aunque \texttt{marupeke\_vision.py} admite $4\times 4$--$10\times 10$ en imágenes estáticas sin \texttt{--grid-size}, la constante \texttt{CAMERA\_GRID\_CANDIDATES} restringe el escaneo en cámara en directo al rango $6\times 6$--$10\times 10$ para evitar falsas detecciones de subarmónicos.
+  \item \textbf{Parámetros intrínsecos aproximados en pose 3D:} \texttt{estimate\_board\_pose} asume distancia focal $f = 0.90\max(W,H)$, centro óptico exacto en $(W/2, H/2)$ y distorsión radial nula, lo cual resulta adecuado para superposición visual AR/VR sobre webcams estándar pero introduce incertidumbre métrica frente a una calibración intrínseca dedicada.
+  \item \textbf{Dependencias de entorno para ejecución gráfica y física:} la ejecución completa de la interfaz, la captura por cámara y PyBullet requiere disponer de \texttt{opencv-python}, \texttt{numpy}, \texttt{pillow}, \texttt{pybullet}, \texttt{python3-tk}, acceso a cámara física y servidor gráfico.
 \end{enumerate}
 
-\subsection{Líneas futuras}
+\subsection{Mejoras futuras}
 
-Como extensiones directas del sistema destacan: (a) añadir \texttt{requirements.txt} y recuperar o implementar pruebas unitarias y de regresión reproducibles sobre \texttt{samples/} y tableros sintéticos $7\times 7$--$10\times 10$; (b) incorporar calibración intrínseca de cámara mediante patrón de ajedrez para mejorar la precisión de \texttt{solvePnPGeneric}; y (c) exportar trayectorias articulares hacia un manipulador real mediante ROS\,2 manteniendo la retroalimentación visual en lazo cerrado.
+Como líneas directas de evolución del sistema se proponen las siguientes mejoras:
+\begin{enumerate}
+  \item \textbf{Empaquetado reproducible y suite de regresión:} incorporar un archivo \texttt{requirements.txt} (o \texttt{pyproject.toml}) con versiones fijadas y reconstruir una batería automatizada \texttt{pytest} que alcance una cobertura $\ge \SI{85}{\percent}$ (OR-07) sobre todos los módulos y el banco de muestras.
+  \item \textbf{Calibración intrínseca de cámara:} integrar un procedimiento guiado mediante patrón de tablero de ajedrez (\texttt{cv2.calibrateCamera}) para obtener la matriz $K$ y los coeficientes de distorsión reales de cada webcam, mejorando la precisión métrica de \texttt{solvePnPGeneric}.
+  \item \textbf{Ampliación a $4\times 4$--$5\times 5$ en vídeo en directo y detección multitablero:} ajustar los pesos espectrales de \texttt{CAMERA\_GRID\_CANDIDATES} para habilitar tableros pequeños en cámara sin pérdida de robustez, así como extender \texttt{extract\_board\_from\_frame} para detectar simultáneamente varios tableros en el mismo encuadre.
+  \item \textbf{Despliegue sobre manipulador físico vía ROS~2:} exportar las trayectorias articulares generadas en PyBullet hacia un brazo robótico real mediante un nodo ROS~2 manteniendo la realimentación visual por cámara en lazo cerrado.
+\end{enumerate}

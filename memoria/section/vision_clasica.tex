@@ -1,8 +1,8 @@
-\section{Pipeline de Visión por Computador Clásica}
+\subsection{Algoritmos de visión por computador clásica}
 
-El módulo \texttt{marupeke\_vision.py} implementa un pipeline determinista de visión clásica estructurado en seis etapas: segmentación de candidatos cuadriláteros, estimación espectral del orden de cuadrícula $N\times N$, filtrado estricto anti-falsos positivos, rectificación homográfica y refinamiento de líneas, normalización 2D de iluminación y clasificación geométrica invariante a escala.
+El módulo \texttt{marupeke\_vision.py} implementa un pipeline determinista de visión clásica estructurado en seis algoritmos encadenados: segmentación multitécnica de candidatos cuadriláteros, estimación espectral del orden de cuadrícula $N\times N$, filtrado estricto anti-falsos positivos, rectificación homográfica y refinamiento de líneas, normalización 2D de iluminación mediante IRLS y clasificación geométrica invariante a escala. Esta arquitectura evoluciona directamente desde las pruebas preliminares de binarización del Entregable~2 (WP3.2), ampliando el umbral adaptativo Gaussiano con tres máscaras complementarias y compensación polinomial de iluminación.
 
-\subsection{Segmentación multitécnica de candidatos cuadriláteros}
+\subsubsection{Segmentación multitécnica de candidatos cuadriláteros}
 
 La función \texttt{\_extract\_quad\_candidates} prepara la imagen añadiendo un margen blanco perimetral (\texttt{pad = max(16, min(h, w) // 35)}) mediante \texttt{cv2.copyMakeBorder} para recuperar tableros próximos al borde del encuadre, convierte a escala de grises y aplica un suavizado Gaussiano $5\times 5$. A continuación extrae contornos sobre tres máscaras complementarias:
 \begin{enumerate}
@@ -11,9 +11,9 @@ La función \texttt{\_extract\_quad\_candidates} prepara la imagen añadiendo un
   \item \textbf{Umbral global de Otsu invertido:} segmentación rápida de alto contraste con cierre $3\times 3$ y \texttt{RETR\_EXTERNAL}.
 \end{enumerate}
 
-Sobre los $18$ mayores contornos de cada máscara que superan el área mínima (\texttt{min\_area\_frac * img\_area}, con \texttt{0.025} en detección rápida de cámara y \texttt{0.04} en imagen estática), se ensayan cuatro tolerancias de aproximación poligonal (\texttt{cv2.approxPolyDP} con factores $0.015, 0.022, 0.032, 0.045$ del perímetro) reteniendo polígonos de 4 vértices. La función \texttt{\_is\_valid\_quad} exige convexidad (\texttt{cv2.isContourConvex}), longitud mínima de lado $\ge 30$\,px, relación entre lado máximo y mínimo $\le 1.9$ y razón entre lados opuestos $\le 1.55$. Posteriormente se deduplican cuadriláteros próximos (\texttt{tol\_px = 0.025 * min(h, w)}) y se ordenan las esquinas en sentido horario (\texttt{[TL, TR, BR, BL]}) mediante \texttt{\_order\_quad\_points}. Cuando \texttt{allow\_full\_image=True} (modo imagen estática), se añade la imagen completa como respaldo si su relación de aspecto está entre $0.65$ y $1.55$.
+Sobre los $18$ mayores contornos de cada máscara que superan el área mínima (\texttt{min\_area\_frac * img\_area}, con \texttt{0.025} en detección rápida de cámara y \texttt{0.04} en imagen estática), se ensayan cuatro tolerancias de aproximación poligonal (\texttt{cv2.approxPolyDP} con factores $0.015, 0.022, 0.032, 0.045$ del perímetro) reteniendo polígonos de 4 vértices. La función \texttt{\_is\_valid\_quad} exige convexidad (\texttt{cv2.isContourConvex}), longitud mínima de lado $\ge 30$\,px, relación entre lado máximo y mínimo $\le 1.9$ y razón entre lados opuestos $\le 1.55$. Posteriormente se deduplican cuadriláteros próximos (\texttt{tol\_px = 0.025 * min(h, w)}) y se ordenan las esquinas en sentido horario (\texttt{[TL, TR, BR, BL]}) mediante \texttt{\_order\_quad\_points} usando suma $(x+y)$ y diferencia $(y-x)$ de coordenadas. Cuando \texttt{allow\_full\_image=True} (modo imagen estática), se añade la imagen completa como respaldo si su relación de aspecto está entre $0.65$ y $1.55$.
 
-\subsection{Detección automática de cuadrícula \texorpdfstring{$N\times N$}{NxN} mediante perfiles 1D}
+\subsubsection{Detección automática de cuadrícula \texorpdfstring{$N\times N$}{NxN} mediante perfiles 1D}
 
 Para evitar confundir tableros de distinto tamaño ($6\times 6$ frente a $8\times 8$ o $10\times 10$) o sufrir saturación en el interior de los bloques negros sólidos \texttt{\#}, cada candidato se rectifica a $360\times 360$\,px ($400\times 400$\,px cuando se evalúan $N \ge 9$) y se procesa en \texttt{\_compute\_line\_profiles\_with\_strength}. Se aplica un operador morfológico \textit{black-hat} direccional estrecho de ancho $k_{\text{thin}} = \max(7, \min(19, (\min(h, w) // 35) \mid 1))$ combinado con la magnitud de gradientes direccionales Sobel ($3\times 3$):
 \begin{equation}
@@ -28,7 +28,7 @@ Para cada tamaño candidato ($N \in \{6, 7, 8, 9, 10\}$ en \texttt{CAMERA\_GRID\
 \end{equation}
 Adicionalmente se calcula \texttt{peak\_ratio}, fracción de picos interiores que superan $\mu_{\text{centros}} + 0.20$. En \texttt{detect\_board\_quad\_fast}, el mejor candidato maximiza $\text{avg\_score} + 0.16\sqrt{\text{area\_frac}}$ (reduciendo previamente frames con lado mayor $> 720$\,px).
 
-\subsection{Barreras anti-falsos positivos}
+\subsubsection{Barreras anti-falsos positivos}
 
 Para garantizar cero detecciones fantasma sobre fondos lisos, ropa o cuadrículas vacías, \texttt{detect\_board\_quad\_fast} y \texttt{extract\_board\_from\_frame} aplican cinco comprobaciones consecutivas:
 \begin{enumerate}
@@ -39,7 +39,7 @@ Para garantizar cero detecciones fantasma sobre fondos lisos, ropa o cuadrícula
   \item \textbf{Validación semántica del contenido:} \texttt{extract\_board\_from\_frame} exige al menos $2$ pistas reales (\texttt{\#}, \texttt{O} o \texttt{X}) y una fracción de bloques $\le 0.62\,N^2$, rechazando tableros vacíos o regiones oscuras uniformes.
 \end{enumerate}
 
-\subsection{Homografía, normalización 2D IRLS y clasificación de celdas}
+\subsubsection{Homografía, normalización 2D IRLS y clasificación de celdas}
 
 Fijado $N$, el tablero se rectifica a resolución $\max(600, 100N)$ píxeles mediante transformación perspectiva bicúbica. La función \texttt{\_refine\_grid\_lines} ajusta localmente cada una de las $N+1$ líneas horizontales y verticales buscando el máximo del perfil en una ventana alrededor de la posición uniforme.
 
@@ -56,7 +56,26 @@ Cada celda normalizada se recorta al \SI{72}{\percent} interior (margen del \SI{
   \item \textbf{Círculo (\texttt{O}) frente a cruz (\texttt{X}):} la máscara de tinta se centra manteniendo proporción en un lienzo $64\times 64$ (\texttt{\_center\_and\_resize\_mask}) y se combinan cinco evidencias ponderadas: (A) densidad radial centro ($r \le 0.24$) frente a anillo ($0.55 \le r \le 1.05$); (B) detección de agujero interno centrado mediante jerarquía \texttt{RETR\_CCOMP} con cierres morfológicos $k \in \{1, 3, 5\}$ para trazos manuscritos; (C) solidez y circularidad de la silueta rellena; (D) razón de energía angular en ejes cardinales frente a diagonales; y (E) diferencia de similitud coseno máxima frente a plantillas canónicas de \texttt{O} (hueca y rellena) y \texttt{X}.
 \end{itemize}
 
-La Figura~\ref{fig:pipeline_debug} muestra la salida diagnóstica generada por el sistema en tres paneles sobre la captura de cámara y sobre la fotografía sintética de ejemplo.
+La Tabla~\ref{tab:parametros_vision} resume los parámetros críticos calibrados en \texttt{marupeke\_vision.py} y la Figura~\ref{fig:pipeline_debug} muestra la salida diagnóstica generada por el sistema en tres paneles sobre la captura de cámara.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Parámetros clave calibrados en el pipeline clásico de \texttt{marupeke\_vision.py}.}
+  \label{tab:parametros_vision}
+  \begin{tabularx}{\textwidth}{@{}p{4.3cm}p{3.2cm}Y@{}}
+    \toprule
+    \textbf{Etapa / función} & \textbf{Parámetro / umbral} & \textbf{Función técnica en el algoritmo} \\
+    \midrule
+    \texttt{\_extract\_quad\_candidates} & \texttt{eps} $\in \{0.015\dots 0.045\}$ & Tolerancias de \texttt{approxPolyDP} para extraer polígonos de 4 vértices. \\
+    \texttt{\_is\_valid\_quad} & Razón lados $\le 1.9$ / $1.55$ & Filtra cuadriláteros degenerados manteniendo tolerancia perspectiva. \\
+    \texttt{\_score\_grid\_n\_1d} & $\text{avg\_score} \ge 0.66$ & Puntuación espectral mínima para validar periodicidad $N\times N$. \\
+    \texttt{detect\_board\_quad\_fast} & $\sigma \ge 14.0$, contraste $\ge 11.0$, \texttt{peak\_ratio} $\ge 0.72$ & Barreras geométricas y espectrales anti-falsos positivos en escenas vacías. \\
+    \texttt{\_normalize\_illumination} & Residuo IRLS $\le 28.0$ & Rechaza valores atípicos al ajustar el polinomio superficial de fondo. \\
+    \texttt{classify\_cell} & $P_{90}-P_5 < 32.0$, tinta $< \SI{1.5}{\percent}$, lienzo $64\times 64$ & Separa celdas vacías de símbolos y normaliza escala antes de las 5 evidencias \texttt{O}/\texttt{X}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \begin{figure}[H]
   \centering
@@ -65,7 +84,7 @@ La Figura~\ref{fig:pipeline_debug} muestra la salida diagnóstica generada por e
   \label{fig:pipeline_debug}
 \end{figure}
 
-\subsection{Estabilización temporal y seguimiento híbrido}
+\subsubsection{Estabilización temporal y seguimiento híbrido}
 
 En vídeo continuo, \texttt{BoardTrackerController} aplica dos mecanismos complementarios:
 \begin{itemize}

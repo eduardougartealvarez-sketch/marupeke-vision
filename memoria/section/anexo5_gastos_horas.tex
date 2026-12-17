@@ -1,0 +1,64 @@
+\clearpage
+\phantomsection
+\section*{Anexo 5: Desglose de Gastos y Horas por Alumno}
+\addcontentsline{toc}{section}{Anexo 5: Desglose de Gastos y Horas por Alumno}
+
+\subsection*{A5.1 Desglose de horas por alumno y paquete de trabajo}
+
+De acuerdo con la normativa del proyecto documentada en el Entregable~2 (Secciones~6.1, 6.4 y 7.4), cada estudiante dispone de un límite máximo de \textbf{$57\,\text{h}$}. Tras la baja de Javier Briongos Martín (JBM) en octubre de 2026, el presupuesto total máximo de esfuerzo del Grupo~6 quedó fijado en \textbf{$228\,\text{h}$} distribuidas entre los cuatro integrantes definitivos (\texttt{EUA}, \texttt{HHD}, \texttt{HSM}, \texttt{HTS}), realizándose el seguimiento semanal en \textit{ClickUp}.
+
+Dado que el registro detallado de horas exportado de \textit{ClickUp} no forma parte de los archivos presentes en el repositorio ni de \texttt{memoria-anterior.pdf}, la Tabla~\ref{tab:horas_alumno} estructura el desglose oficial por paquete de trabajo y deja marcados todos los registros horarios pendientes de volcado directo desde ClickUp.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Desglose de horas dedicadas por alumno y paquete de trabajo (EDP).}
+  \label{tab:horas_alumno}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}p{4.3cm}cccccc@{}}
+    \toprule
+    \textbf{Paquete de trabajo (WBS)} & \textbf{EUA (h)} & \textbf{HHD (h)} & \textbf{HSM (h)} & \textbf{HTS (h)} & \textbf{JBM (h)*} & \textbf{Total WP (h)} \\
+    \midrule
+    WP1 --- Gestión y actas & \completar & \completar & \completar & \completar & \completar & \completar \\
+    WP2 --- Estado del arte y diseño & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP3 --- Adquisición y binarización & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP4 --- Cuadrilátero, $H$ y perfiles 1D & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP5 --- IRLS y clasificación de celdas & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP6 --- Resolutor CSP y explicador & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP7 --- GUI, AR, Tutor, VR y PyBullet & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP8 --- Validación y benchmarking & \completar & \completar & \completar & \completar & --- & \completar \\
+    WP9 --- Documentación final (E3) & \completar & \completar & \completar & \completar & --- & \completar \\
+    \midrule
+    \textbf{Total horas reales} & \completar & \completar & \completar & \completar & \completar & \completar \\
+    \textbf{Presupuesto máximo} & $57.0$ & $57.0$ & $57.0$ & $57.0$ & \textit{Baja} & $228.0$ \\
+    \textbf{Desviación (Real $-$ Máx.)} & \completar & \completar & \completar & \completar & --- & \completar \\
+    \bottomrule
+  \end{tabular}%
+  }
+  \par\vspace{4pt}
+  {\footnotesize *\textit{Nota:} JBM causó baja en el Máster tras el Acta~2 (17/10/2026); sus horas previas a la baja en WP1 constan únicamente en ClickUp/Entregable~1.}
+\end{table}
+
+\subsection*{A5.2 Desglose económico y gastos del proyecto}
+
+La Tabla~\ref{tab:gastos_proyecto} recoge el desglose de costes directos e indirectos. Las licencias de software y herramientas colaborativas utilizadas suponen un coste de \textbf{$0.00$\,\euro{}} gracias al empleo exclusivo de tecnología de código abierto y licencias académicas/gratuitas. El resto de partidas económicas (tarifa horaria de ingeniería asignada en el Entregable~1, amortización de portátiles y cámaras, fungibles de impresión de tableros de prueba y costes indirectos) quedan marcadas para su cumplimentación con los datos oficiales del Entregable~1 y el cierre de horas.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Desglose económico de gastos del proyecto.}
+  \label{tab:gastos_proyecto}
+  \begin{tabularx}{\textwidth}{@{}p{3.9cm}Yp{3.1cm}p{3.0cm}@{}}
+    \toprule
+    \textbf{Partida de gasto} & \textbf{Concepto / detalle} & \textbf{Unidades / base} & \textbf{Importe (\euro)} \\
+    \midrule
+    Licencias de software de desarrollo & Python, OpenCV, NumPy, Pillow, PyBullet, Tkinter, Git y VS Code (código abierto). & $4$ puestos & $0.00$ \\
+    Herramientas de gestión y edición & ClickUp, Microsoft Teams, OneDrive UPM, Discord, Overleaf y MATLAB (licencia campus UPM). & $4$ puestos & $0.00$ \\
+    Coste de personal (ingeniería) & Horas totales del equipo $\times$ tarifa horaria definida en el proyecto. & \completar[Horas] $\times$ \completar[\euro/h] & \completar \\
+    Amortización de equipamiento hardware & Ordenadores portátiles estándar de los integrantes y webcam USB/integrada. & \completar[Meses / coef.] & \completar \\
+    Material fungible y pruebas físicas & Impresión de tableros Marupeke en papel A4 mate ($80\text{--}100\,\text{g/m}^2$). & \completar[Unidades] & \completar \\
+    Costes indirectos / imprevistos & Porcentaje aplicado según el Entregable~1 (si aplica). & \completar[\si{\percent}] & \completar \\
+    \midrule
+    \textbf{COSTE TOTAL DEL PROYECTO} & \textbf{Suma de partidas de personal, hardware, fungibles e indirectos} & --- & \completar \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

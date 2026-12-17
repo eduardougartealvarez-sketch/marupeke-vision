@@ -1,8 +1,19 @@
 \section{Introducción y Objetivos}
 
-El \textit{Marupeke} es un rompecabezas lógico de lápiz y papel sobre una cuadrícula cuadrada de dimensión $N \times N$. Cada casilla puede contener inicialmente un bloque sólido negro (\texttt{\#}), una pista de círculo (\texttt{O}), una pista de cruz (\texttt{X}) o permanecer vacía (\texttt{.}). El objetivo consiste en rellenar todas las celdas vacías con \texttt{O} o \texttt{X} satisfaciendo la única regla estructural del juego: \textbf{no pueden aparecer tres símbolos iguales consecutivos} (\texttt{O-O-O} ni \texttt{X-X-X}) en dirección horizontal, vertical ni en ninguna de las dos diagonales. Los bloques negros (\texttt{\#}) interrumpen cualquier secuencia y no computan como símbolo.
+\subsection{Introducción y contexto del problema}
 
-El proyecto \textbf{Marupeke Vision Studio} aborda la lectura automática de tableros reales frente a una cámara y su resolución física o aumentada empleando exclusivamente \textbf{visión por computador clásica}, evitando la necesidad de conjuntos de entrenamiento etiquetados, GPUs o pesos de redes neuronales. La Figura~\ref{fig:cam_entrada} muestra un fotograma real capturado por una webcam frente a una tableta inclinada que exhibe un tablero Marupeke $6\times 6$, escenario representativo de las condiciones de perspectiva oblicua, reflejos suaves y entorno doméstico no controlado que el sistema debe resolver.
+El \textit{Marupeke} es un rompecabezas lógico deductivo de lápiz y papel ideado por Naoki Inaba en 2009 como una generalización combinatoria del tres en raya sobre una cuadrícula cuadrada de dimensión $N \times N$~\cite{jol2023marupeke}. Cada casilla del tablero adopta inicialmente uno de cuatro estados posibles: bloque sólido negro (\texttt{\#}), pista prefijada de círculo (\texttt{O}), pista prefijada de cruz (\texttt{X}) o casilla vacía (\texttt{.}). El objetivo del juego consiste en completar todas las celdas vacías con \texttt{O} o \texttt{X} cumpliendo una única regla estructural (denominada Regla~R2): \textbf{no pueden aparecer tres símbolos iguales consecutivos} (\texttt{O-O-O} ni \texttt{X-X-X}) en dirección horizontal, vertical ni en ninguna de las dos diagonales. Las casillas bloqueadas (\texttt{\#}) interrumpen cualquier adyacencia y no computan como símbolo.
+
+El proyecto \textbf{Marupeke Vision Studio} aborda la lectura automática de tableros físicos o digitales frente a una cámara convencional y su resolución interactiva, didáctica y robótica empleando exclusivamente \textbf{visión por computador clásica}. Frente a enfoques basados en aprendizaje profundo de extremo a extremo, la arquitectura evita por completo la necesidad de grandes conjuntos de datos etiquetados, GPUs dedicadas o pesos neuronales externos, garantizando interpretabilidad matemática, latencia determinista en CPU estándar y validez lógica exacta.
+
+La evolución del proyecto se ha estructurado en tres hitos incrementales:
+\begin{itemize}
+  \item \textbf{Entregable 1 (Concepción y planificación):} definición de la idea, análisis inicial de requisitos, objetivos de sostenibilidad (ODS), Estructura de Desglose del Proyecto (EDP) y matriz inicial de riesgos.
+  \item \textbf{Entregable 2 (Diseño tecnológico y prototipado temprano):} investigación del estado del arte, consolidación de especificaciones técnicas y requisitos (FR, OR y PR), comparación multicriterio de herramientas, diseño del pipeline en seis etapas y validación preliminar de binarización bajo sombras junto al primer prototipo del simulador robótico en PyBullet.
+  \item \textbf{Entregable 3 (Integración final y validación — presente memoria):} implementación completa y unificada de \textit{Marupeke Vision Studio} en siete módulos Python desacoplados, con autodetección de tamaño de cuadrícula ($6\times 6$--$10\times 10$ en cámara en directo y $4\times 4$--$10\times 10$ en imagen estática), normalización 2D de iluminación IRLS, cinco barreras anti-falsos positivos, resolutor explicable, cuatro modos interactivos (AR, Tutor paso a paso, Robot VR y simulador físico Franka Panda) e Inspector CV 2$\times$2.
+\end{itemize}
+
+La Figura~\ref{fig:cam_entrada} muestra un fotograma real capturado por webcam frente a una tableta inclinada que exhibe un tablero Marupeke $6\times 6$, escenario representativo de las condiciones de perspectiva oblicua, reflejos suaves y entorno doméstico no controlado sobre las que opera el sistema.
 
 \begin{figure}[H]
   \centering
@@ -21,11 +32,18 @@ El proyecto \textbf{Marupeke Vision Studio} aborda la lectura automática de tab
   \label{fig:cam_entrada}
 \end{figure}
 
-Los objetivos técnicos fijados en el desarrollo del sistema son:
-\begin{enumerate}
-  \item \textbf{Autodetección de tamaño y visión \SI{100}{\percent} clásica:} localizar automáticamente el cuadrilátero del tablero y determinar su dimensión $N \in \{6, 7, 8, 9, 10\}$ en vídeo en directo ($N \in \{4, \dots, 10\}$ en imagen estática) mediante perfiles periódicos 1D, sin requerir que el usuario seleccione el tamaño manualmente.
-  \item \textbf{Ausencia de falsos positivos y renderizado estricto:} garantizar mediante filtros geométricos, espectrales y semánticos que, cuando no existe ningún tablero Marupeke válido en el encuadre, el vídeo permanece completamente limpio sin contornos ni superposiciones residuales.
-  \item \textbf{Resolución lógica explicable:} validar el tablero leído, detectar contradicciones previas, resolver mediante propagación de restricciones y \textit{backtracking} con verificación de unicidad, y generar explicaciones legibles para cada deducción.
-  \item \textbf{Integración multimodal (AR, Tutor, Robot VR y PyBullet):} ofrecer cuatro experiencias de resolución sobre el mismo núcleo visual, incluyendo un brazo robótico \textbf{Franka Panda} compuesto en Realidad Virtual sobre el vídeo de cámara mediante estimación de pose 3D (\texttt{solvePnPGeneric}) y una simulación física completa \textit{pick-and-place} en PyBullet.
-  \item \textbf{Observabilidad óptica en directo:} incorporar un mosaico \textit{Inspector CV 2$\times$2}, proyección de ejes 3D con vectores de flujo óptico Lucas-Kanade, detector visual de errores 3-en-raya y telemetría continua de nitidez, uniformidad de iluminación e inclinación.
+\subsection{Objetivo global}
+
+El \textbf{objetivo global} del proyecto es concebir, diseñar, implementar y validar cuantitativamente un sistema integral de visión por computador 100\,\% clásica, determinista y ejecutable en CPU estándar capaz de detectar automáticamente tableros Marupeke de dimensión variable ($4\times 4$ a $10\times 10$) bajo condiciones reales de perspectiva e iluminación, extraer su estado lógico sin intervención manual, garantizar su resolución exacta y única, y proyectar o ejecutar dicha solución mediante Realidad Aumentada, asistencia lógica paso a paso y manipulación robótica virtual y física.
+
+\subsection{Objetivos parciales}
+
+Para alcanzar el objetivo global de forma modular y trazable con la EDP (Anexo~2), se establecen seis \textbf{objetivos parciales}:
+\begin{enumerate}[label=\textbf{OP-\arabic*:}, leftmargin=1.8cm]
+  \item \textbf{Fundamentación técnica y especificación (WP2):} revisar el estado del arte en análisis de cuadrículas, homografía, clasificación clásica y resolutores combinatorios; formalizar los requisitos funcionales, operacionales y de desempeño; y justificar de forma objetiva la selección del stack tecnológico.
+  \item \textbf{Adquisición, preprocesado y localización geométrica robusta (WP3--WP4):} desarrollar la ingesta de cámara en directo e imágenes estáticas, el preprocesado resistente a sombras y gradientes de iluminación, la extracción del cuadrilátero del tablero, la rectificación homográfica y la inferencia espectral automática de la dimensión $N\times N$ sin selector manual.
+  \item \textbf{Reconocimiento clásico de símbolos y control estricto de falsos positivos (WP5):} implementar la normalización 2D de iluminación y la clasificación geométrica invariante a escala de las cuatro clases de celda (\texttt{\#}, \texttt{.}, \texttt{O}, \texttt{X}), incorporando estabilización temporal por votación mayoritaria y barreras anti-falsos positivos que garanticen vídeo limpio en ausencia de tablero.
+  \item \textbf{Resolución combinatoria exacta y explicabilidad (WP6):} construir un resolutor CSP determinista capaz de validar infracciones iniciales, propagar restricciones y verificar la unicidad de la solución en milisegundos, generando justificaciones causales legibles para cada movimiento deducido.
+  \item \textbf{Integración multimodal e interacción robótica (WP7):} desplegar sobre un núcleo concurrente cuatro modos de salida —superposición AR mediante homografía inversa y seguimiento KLT+RANSAC, Tutor lógico paso a paso, Robot Franka Panda en Realidad Virtual (\texttt{solvePnPGeneric} + PyBullet \textit{headless}) y simulador físico \textit{pick-and-place} en PyBullet— acompañados de una interfaz gráfica de escritorio y herramientas de telemetría óptica en tiempo real (Inspector CV 2$\times$2, ejes 3D y detector 3-en-raya).
+  \item \textbf{Validación experimental y documentación final (WP8--WP9):} evaluar cuantitativamente la precisión, robustez y latencia del sistema frente a los umbrales especificados, documentando con rigor tanto los resultados reproducibles como las limitaciones y mejoras futuras.
 \end{enumerate}

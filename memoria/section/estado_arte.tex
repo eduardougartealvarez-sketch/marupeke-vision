@@ -1,0 +1,88 @@
+\section{Antecedentes y Estado del Arte}
+
+En esta sección se presentan los fundamentos teóricos y tecnológicos sobre los que se asienta el sistema, abarcando desde los orígenes del análisis clásico de documentos y tableros lógicos hasta las técnicas contemporáneas de visión geométrica, resolución combinatoria, Realidad Aumentada en CPU y comparación con modelos generativos profundos.
+
+\subsection{Antecedentes}
+
+\subsubsection{Definición formal y reglas lógicas del Marupeke}
+
+El \textit{Marupeke} fue creado por el diseñador japonés Naoki Inaba en 2009 como una adaptación deductiva del tradicional tres en raya~\cite{jol2023marupeke}. Formalmente, un tablero queda definido por una matriz $G \in \{-1, 0, 1, 2\}^{N\times N}$ que representa casillas bloqueadas (\texttt{\#}, valor $-1$), casillas vacías (\texttt{.}, valor $0$), círculos dados (\texttt{O}, valor $1$) y cruces dadas (\texttt{X}, valor $2$). A diferencia de otros rompecabezas binarios como el \textit{Takuzu/Binairo}, el Marupeke no exige igual número de \texttt{O} y \texttt{X} por fila o columna ni unicidad de filas; su única restricción es la prohibición de tres símbolos idénticos adyacentes en cualquiera de las cuatro direcciones principales (horizontal, vertical y ambas diagonales), quedando toda secuencia interrumpida por las celdas negras~\cite{jol2023marupeke}.
+
+\subsubsection{Fundamentos en Análisis de Imágenes de Documentos (DIA) y detección de cuadrículas}
+
+La extracción automática de la estructura de un tablero impreso hunde sus raíces en el Análisis de Imágenes de Documentos (\textit{Document Image Analysis}, DIA)~\cite{zanibbi2004table}. Los métodos clásicos de reconocimiento de tablas desarrollaron primitivas que siguen siendo relevantes:
+\begin{itemize}
+  \item \textbf{Perfiles de proyección:} acumulación de píxeles de primer plano a lo largo de ejes horizontales y verticales para detectar picos periódicos asociados a líneas divisorias y valles correspondientes al interior de las celdas.
+  \item \textbf{Corte recursivo X--Y:} particionado jerárquico del documento en regiones rectangulares alternando proyecciones ortogonales.
+  \item \textbf{Filtrado morfológico:} uso de operadores de cierre y suavizado por longitud de tramo (\textit{Run-Length Smoothing Algorithm}) para reconstruir trazos discontinuos.
+  \item \textbf{Corrección de inclinación (\textit{affine deskewing}):} estimación del ángulo dominante para alinear documentos escaneados.
+\end{itemize}
+Sin embargo, las técnicas DIA clásicas presuponen documentos digitalizados planos, de alto contraste e iluminación uniforme, por lo que fallan de forma directa cuando se aplican sin rectificación proyectiva ni adaptación local sobre capturas de cámara en mano con inclinación perspectiva y sombras~\cite{zanibbi2004table}.
+
+\subsubsection{Evolución de resolutores visuales con cámara y Realidad Aumentada}
+
+El salto del análisis de documentos estáticos a la resolución interactiva mediante cámara en directo encontró su principal banco de pruebas en los resolutores automáticos de Sudoku con Realidad Aumentada~\cite{correa2019ransac}. Estos trabajos establecieron la cadena funcional estándar: localización del cuadrilátero exterior del tablero, rectificación perspectiva mediante homografía planar $H \in \mathbb{R}^{3\times 3}$, descomposición regular en subimágenes de celda, resolución combinatoria sobre la matriz simbólica extraída y reproyección de los dígitos deducidos sobre el vídeo original mediante la homografía inversa $H^{-1}$. Las primeras implementaciones presentaban no obstante limitaciones notables: latencia elevada en tiempos de ejecución interpretados, fragilidad de detectores locales como SIFT/SURF ante cambios bruscos de iluminación y dependencia creciente de redes neuronales pesadas para la lectura de glifos~\cite{correa2019ransac}.
+
+\subsubsection{Resolución combinatoria y propagación de restricciones en puzzles binarios}
+
+En la familia de rompecabezas binarios sobre cuadrícula (\textit{Marupeke}, \textit{Takuzu/Binairo} y \textit{Hitori}), la prohibición de tres símbolos consecutivos se formaliza como un conjunto de cláusulas \textit{Not-All-Equal 3-SAT} (NAE 3-SAT)~\cite{zandomeneghi2026hitori}. Una búsqueda por fuerza bruta o \textit{backtracking} cronológico ingenuo sufre una explosión exponencial del árbol de estados conforme crece $N$. Para contener dicho crecimiento, la literatura sobre resolutores exactos combina la búsqueda en profundidad con \textbf{propagación determinista de restricciones} hasta alcanzar un punto fijo mediante dos reglas locales elementales: la \textit{Regla del Par} (dos símbolos idénticos consecutivos obligan al símbolo opuesto en ambos extremos libres) y la \textit{Regla del Hueco} (dos símbolos idénticos separados por una casilla vacía fuerzan el símbolo opuesto en el hueco intermedio)~\cite{zandomeneghi2026hitori}.
+
+\subsection{Estado del arte}
+
+\subsubsection{Binarización adaptativa y compensación de iluminación}
+
+La binarización separa las líneas de la cuadrícula y los glifos del fondo de papel o pantalla~\cite{ismail2018binarization}. El método global de Otsu~\cite{otsu1979} maximiza la varianza entre clases asumiendo un histograma bimodal estacionario; bajo iluminación direccional o sombras proyectadas por la mano o una lámpara, un único umbral global colapsa la mitad oscurecida de la imagen~\cite{ismail2018binarization}. Las técnicas adaptativas locales —como los esquemas de Sauvola o la umbralización adaptativa Gaussiana— calculan un umbral por vecindad espacial preservando trazos finos sobre fondos con gradientes suaves. De manera complementaria, la detección de bordes por gradiente con histéresis de Canny~\cite{canny1986} aporta robustez frente a tableros coloreados o de contraste reducido, mientras que el ajuste superficial de iluminación en el plano rectificado compensa el viñeteado antes de clasificar celdas.
+
+\subsubsection{Rectificación perspectiva planar, homografía y estimación de pose 3D}
+
+La relación entre cuatro puntos coplanares del tablero en el plano métrico canónico $\mathbf{x}_{\text{can}}$ y sus proyecciones en la cámara $\mathbf{x}_{\text{img}}$ queda descrita exactamente por una homografía proyectiva $H \in \mathbb{R}^{3\times 3}$ con $8$ grados de libertad~\cite{hartley2004mvg}:
+\begin{equation}
+  \mathbf{x}_{\text{can}} \sim H\,\mathbf{x}_{\text{img}}, \qquad
+  \mathbf{x}_{\text{img}} \sim H^{-1}\,\mathbf{x}_{\text{can}}.
+\end{equation}
+Mediante la Transformación Lineal Directa (DLT), cuatro correspondencias no colineales determinan exactamente $H$~\cite{hartley2004mvg}. Cuando las correspondencias proceden de puntos característicos entre fotogramas consecutivos de vídeo, la presencia de falsos emparejamientos exige estimadores robustos como RANSAC (\textit{Random Sample Consensus})~\cite{fischler1981} para aislar el consenso geométrico. Asimismo, cuando se desea superponer objetos tridimensionales coherentes —como un manipulador robótico virtual— sobre un tablero planar de tamaño físico conocido, el algoritmo \textit{Infinitesimal Plane-Based Pose Estimation} (IPPE) de Collins y Bartoli~\cite{collins2014ippe} resuelve la pose 3D $(R, \mathbf{t})$ de forma cerrada y rápida a partir de las cuatro esquinas del cuadrado, evitando ambigüedades locales de métodos iterativos genéricos.
+
+\subsubsection{Inferencia de dimensión de cuadrícula y perfiles espaciales}
+
+Una vez rectificado el tablero a una vista frontal-paralela de tamaño $S\times S$, la inferencia automática del orden $N\times N$ sin parámetro manual se aborda habitualmente mediante perfiles de proyección espacial~\cite{zemouri2026braille}. En cuadrículas regulares, acumular la respuesta de bordes a lo largo de filas y columnas genera $N+1$ picos periódicos en complejidad $O(S^2)$ y latencia inferior a pocos milisegundos. No obstante, en tableros Marupeke la presencia de celdas sólidas negras (\texttt{\#}) satura los perfiles simples de intensidad oscura; por ello, el estado del arte favorece perfiles basados en gradientes direccionales (Sobel) o filtros morfológicos de sombrero negro (\textit{black-hat}) estrechos sensibles únicamente al grosor de las líneas divisorias.
+
+\subsubsection{Reconocimiento clásico de símbolos sin aprendizaje profundo}
+
+En ausencia de redes convolucionales, la clasificación de celdas segmentadas en dominios estructurados (dibujos técnicos, símbolos geométricos y rejillas) combina descriptores morfológicos y topológicos invariantes~\cite{morenogarcia2019drawings}:
+\begin{itemize}
+  \item \textbf{Densidad de tinta y contraste local:} discriminan de forma inmediata casillas vacías (bajo contraste o densidad residual) y bloques sólidos (alta cobertura de tinta).
+  \item \textbf{Invariantes topológicos (número de Euler / jerarquía de agujeros):} un círculo \texttt{O} encierra una región interior conexa (un agujero topológico), mientras que una cruz \texttt{X} carece de cavidades cerradas.
+  \item \textbf{Momentos invariantes de Hu y descriptores de contorno:} la distribución radial de masa (mayor dispersión perimetral en \texttt{O} frente a concentración central y aspas diagonales en \texttt{X}), la circularidad, la solidez de la silueta y la similitud frente a plantillas canónicas permiten resolver trazos manuscritos o ligeramente quebrados donde el agujero topológico no cierre por completo~\cite{morenogarcia2019drawings}.
+\end{itemize}
+
+\subsubsection{Solvers exactos CSP frente a metaheurísticas evolutivas}
+
+La resolución de puzzles binarios sobre cuadrícula pertenece a la clase de complejidad NP-completa~\cite{balagbis2024binary}. La literatura contrasta tres paradigmas principales: (i) codificación como SAT booleano o Programación Lineal Entera Mixta (MILP), (ii) búsqueda \textit{backtracking} con propagación determinista de restricciones y heurísticas de ramificación (\textit{Minimum Remaining Values}, MRV), y (iii) metaheurísticas evolutivas como los algoritmos genéticos. Tal como demuestran estudios recientes sobre puzzles binarios~\cite{balagbis2024binary}, los algoritmos genéticos operan por prueba y error estocástico y quedan atrapados en óptimos locales sin poder garantizar el \SI{100}{\percent} de validez ni la unicidad de la solución. Por el contrario, la combinación de propagación determinista y \textit{backtracking} guiado garantiza exactitud completa en tiempos de pocos milisegundos en CPU~\cite{zandomeneghi2026hitori,balagbis2024binary}.
+
+\subsubsection{Registro por homografía inversa, flujo óptico y presupuestos de latencia}
+
+Para sostener una superposición fluida en tiempo real sobre vídeo en directo sin re-ejecutar toda la detección geométrica en cada fotograma, los sistemas de Realidad Aumentada planar~\cite{mcdonald2003ar} combinan la inicialización por contornos con el seguimiento diferencial de puntos característicos Shi-Tomasi~\cite{shitomasi1994} mediante flujo óptico piramidal Lucas-Kanade (KLT)~\cite{lucaskanade1981}. Con ello, la actualización de $H_t$ y la proyección inversa $\mathbf{x}_{\text{img}} \sim H_t^{-1}\mathbf{x}_{\text{can}}$ se mantienen dentro de un presupuesto de CPU compatible con vídeo interactivo. La Tabla~\ref{tab:presupuesto_latencia} recoge el presupuesto teórico de latencia por etapas tomado como referencia de diseño en el Entregable~2 a partir de la literatura de AR planar~\cite{mcdonald2003ar}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Presupuesto teórico de latencia en CPU para el pipeline de Marupeke, basado en referencias de AR planar~\cite{mcdonald2003ar} y literatura por módulo (Entregable 2).}
+  \label{tab:presupuesto_latencia}
+  \begin{tabularx}{\textwidth}{@{}p{4.8cm}Yp{3.2cm}@{}}
+    \toprule
+    \textbf{Etapa del pipeline} & \textbf{Método algorítmico de referencia} & \textbf{Presupuesto estimado} \\
+    \midrule
+    Binarización adaptativa & Umbral local adaptativo mediante imágenes integrales & $8\text{--}12\,\text{ms}$ \\
+    Detección de esquinas y homografía & Shi-Tomasi / ajuste cuadrilátero + DLT ($H$) & $2\text{--}4\,\text{ms}$ \\
+    Segmentación y reconocimiento & Perfiles de proyección + Euler / Momentos & $3\text{--}5\,\text{ms}$ \\
+    Resolutor combinatorio CSP & Propagación determinista + \textit{backtracking} & $5\text{--}15\,\text{ms}$ \\
+    Registro y superposición AR & Proyección inversa mediante $H^{-1}$ & $2\text{--}3\,\text{ms}$ \\
+    \midrule
+    \textbf{Ciclo total visión + resolutor} & \textbf{Ejecución secuencial en CPU estándar} & \textbf{$20\text{--}39\,\text{ms}$} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Modelos generativos profundos frente a arquitecturas clásicas desacopladas}
+
+En trabajos recientes se han explorado arquitecturas generativas de razonamiento visual latente, como los modelos de difusión recursiva (\textit{PaTh})~\cite{skiers2026latent}, para resolver rompecabezas directamente desde imagen. No obstante, dichos enfoques presentan tres limitaciones incompatibles con los requisitos de ingeniería de este proyecto: (1) carácter probabilístico sin verificación formal de restricciones, registrando tasas de fallo de hasta el \SI{28.8}{\percent} en instancias complejas~\cite{skiers2026latent}; (2) elevado coste computacional dependiente de GPU; y (3) sensibilidad ante distorsiones perspectivas extremas o sombras no vistas en entrenamiento. En contraposición, una arquitectura desacoplada clásica basada en OpenCV~\cite{bradski2000opencv} y simulación robótica en PyBullet~\cite{coumans2021pybullet} ofrece transparencia completa, determinismo y portabilidad inmediata en CPU.

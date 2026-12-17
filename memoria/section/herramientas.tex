@@ -1,0 +1,69 @@
+\section{Justificación de Selección de Herramientas}
+
+Durante el paquete de trabajo WP2 se realizó una evaluación sistemática de los lenguajes de programación, bibliotecas de visión por computador, motores de simulación robótica y aplicaciones de ingeniería con el fin de seleccionar la pila tecnológica óptima dentro de la restricción presupuestaria de $228\,\text{h}$ ($57\,\text{h}$ por integrante).
+
+\subsection{Criterios de selección}
+
+Las alternativas tecnológicas se evaluaron frente a cinco criterios ponderados por igual (escala de $1$ a $5$, puntuación máxima $25$):
+\begin{enumerate}[label=\textbf{C\arabic*:}, leftmargin=1.4cm]
+  \item \textbf{Completitud de visión clásica:} disponibilidad nativa de umbralización adaptativa, contornos jerárquicos, transformaciones homográficas, flujo óptico KLT, descriptores morfológicos y estimación de pose 3D sin dependencias neuronales.
+  \item \textbf{Rendimiento en CPU en tiempo real:} capacidad para satisfacer el presupuesto de latencia ($\le \SI{0.50}{\second}$ en PR-05) y tasa de seguimiento ($\ge 15\,\text{fps}$ en PR-06) en CPU de portátil estándar.
+  \item \textbf{Productividad y agilidad de depuración:} expresividad para implementar algoritmos combinatorios recursivos, estructuras de grafos y visualización rápida de máscaras dentro del límite de $57\,\text{h}$ por alumno.
+  \item \textbf{Integración con control de versiones y pruebas:} compatibilidad con texto plano en Git/GitHub y flujos de revisión por Pull Request.
+  \item \textbf{Dominio del equipo y portabilidad sin licencias:} adecuación a la experiencia previa del Grupo~6 y ejecución gratuita en cualquier sistema operativo sin servidores de licencias.
+\end{enumerate}
+
+\subsection{Análisis comparativo de lenguajes y frameworks}
+
+La Tabla~\ref{tab:comparativa_lenguajes} resume la matriz multicriterio evaluada entre las tres opciones principales: \textbf{Python 3.11+ (OpenCV + NumPy)}, \textbf{MATLAB R2025b} y \textbf{C++20 (OpenCV nativo)}.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Matriz de decisión multicriterio entre lenguajes y entornos de visión candidatos.}
+  \label{tab:comparativa_lenguajes}
+  \begin{tabularx}{\textwidth}{@{}p{2.6cm}YYY@{}}
+    \toprule
+    \textbf{Criterio} & \textbf{Python 3.11+ (OpenCV + NumPy) [Seleccionado]} & \textbf{MATLAB R2025b (CV \& IP Toolboxes)} & \textbf{C++20 (OpenCV 4.9 nativo)} \\
+    \midrule
+    \textbf{C1. Primitivas CV clásicas} & \textbf{5/5:} API completa respaldada en C++ (\texttt{cv2}) cubriendo homografía, KLT, morfología y \texttt{solvePnP}. & \textbf{5/5:} Funciones integradas completas (\texttt{imwarp}, \texttt{regionprops}, \texttt{adaptthresh}). & \textbf{5/5:} Acceso directo a clases nativas OpenCV y búferes de memoria. \\
+    \addlinespace
+    \textbf{C2. Velocidad CPU en tiempo real} & \textbf{4.5/5:} Operaciones de imagen ejecutadas en C/SIMD liberando el GIL; el resolutor CSP tarda $< \SI{15}{\milli\second}$. & \textbf{3.5/5:} Matrices rápidas, pero mayor sobrecarga de intérprete en recursión CSP y bucle GUI en vivo. & \textbf{5/5:} Menor latencia y menor huella de memoria al compilar código máquina nativo. \\
+    \addlinespace
+    \textbf{C3. Velocidad de desarrollo} & \textbf{5/5:} Sintaxis concisa para conjuntos, colas y recursión; inspección visual inmediata. & \textbf{4/5:} Prototipado rápido en scripts aislados, más rígido en máquinas de estado multihilo. & \textbf{2/5:} Alto código repetitivo, gestión manual de memoria y complejidad de compilación CMake multiplataforma. \\
+    \addlinespace
+    \textbf{C4. Git Flow y pruebas} & \textbf{5/5:} Archivos \texttt{.py} en texto plano con \textit{diffs} limpios y compatibilidad con \texttt{pytest}. & \textbf{3/5:} Archivos binarios \texttt{.mlapp} y \texttt{.mat} difíciles de fusionar en Git. & \textbf{4/5:} Texto plano limpio, pero mayor sobrecarga de configuración de arneses de prueba (GTest). \\
+    \addlinespace
+    \textbf{C5. Fluidez y portabilidad} & \textbf{5/5:} Amplia experiencia previa del equipo; \SI{100}{\percent} código abierto y portable (\texttt{venv}). & \textbf{4/5:} Licencia campus UPM disponible, pero instalación pesada ($\sim 15\,\text{GB}$) y dependencia propietaria. & \textbf{3/5:} Dominio desigual de C++20 entre integrantes; mayor riesgo de retrasos de integración. \\
+    \midrule
+    \textbf{Puntuación total} & \textbf{24.5 / 25 (Seleccionado)} & \textbf{19.5 / 25 (Referencia puntual)} & \textbf{19.0 / 25 (Descartado)} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Justificación de la decisión:} Python con OpenCV y NumPy obtiene la mayor puntuación ($24.5/25$) al combinar la velocidad nativa C/C++ para el procesado matricial de imagen con la agilidad de Python para implementar el resolutor lógico, la arquitectura concurrente en cuatro hilos y la integración directa con robótica en PyBullet. C++20 fue descartado por el riesgo sobre el presupuesto horario al construir GUI y depurar interfaces multiplataforma, mientras que MATLAB R2025b quedó reservado únicamente como referencia auxiliar de prototipado.
+
+\subsection{Selección de herramientas y algoritmos por módulo del sistema}
+
+La Tabla~\ref{tab:seleccion_modulos} justifica la elección específica adoptada para cada módulo de la arquitectura final de \textit{Marupeke Vision Studio}, incluyendo la evolución respecto a las opciones inicialmente contempladas en el Entregable~2.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Selección justificada de herramientas y métodos por etapa y módulo en la implementación final.}
+  \label{tab:seleccion_modulos}
+  \begin{tabularx}{\textwidth}{@{}p{2.7cm}p{3.6cm}p{2.7cm}Y@{}}
+    \toprule
+    \textbf{Módulo / Etapa} & \textbf{Herramienta / método elegido} & \textbf{Alternativa evaluada} & \textbf{Justificación técnica} \\
+    \midrule
+    1. Ingesta de vídeo e imagen (WP3) & \texttt{cv2.VideoCapture} + carga directa de archivo & \texttt{pyautogui} / \texttt{imageio} & Acceso UVC directo de baja latencia y soporte unificado de imágenes estáticas PNG/JPG sin dependencias de captura de escritorio. \\
+    2. Segmentación de candidatos (WP3--WP4) & Fusión multitécnica: Adaptativo Gaussiano + Canny dilatado + Otsu + \texttt{approxPolyDP} & Umbral global Otsu único o Hough estándar & Otsu único colapsa bajo sombras; combinar las tres máscaras con filtro de convexidad y proporciones captura tableros oscuros, claros y coloreados. \\
+    3. Inferencia de orden $N\times N$ (WP4) & Perfiles 1D de \textit{black-hat} direccional + gradientes Sobel & Perfiles simples de intensidad oscura & Los bloques sólidos \texttt{\#} saturan los perfiles de intensidad; la combinación \textit{black-hat} + Sobel aísla únicamente líneas finas divisorias para $4 \le N \le 10$. \\
+    4. Seguimiento en vivo (WP4) & Híbrido: redetección rápida + Shi-Tomasi / KLT (\texttt{calcOpticalFlowPyrLK}) + RANSAC & Redetección completa por fotograma & Mantiene fluidez en tiempo real evitando parpadeos y se resetea inmediatamente tras 3 fotogramas sin tablero verificado. \\
+    5. Clasificación de celdas (WP5) & Normalización IRLS 2D + 5 evidencias geométricas en lienzo $64\times 64$ + voto temporal & \texttt{matchTemplate} o HOG + SVM & Los descriptores topológicos/geométricos (densidad radial, agujero \texttt{RETR\_CCOMP}, circularidad, ejes y coseno) generalizan entre fuentes y trazos sin entrenamiento. \\
+    6. Resolutor lógico (WP6) & CSP propio en Python puro (cola FIFO Par/Hueco + MRV \textit{backtracking}) & MILP externo (\texttt{scipy.optimize.milp}) & Resuelve en sub-milisegundos/pocos ms sin sobrecarga de inicialización externa, certifica unicidad y genera explicaciones causales. \\
+    7. Interfaz y AR (WP7) & Homografía inversa $H^{-1}$ + \texttt{Tkinter} (\textit{Slate-Dark Studio}) + \texttt{Pillow} & \texttt{matplotlib} en bucle o PyQt6 & \texttt{matplotlib} resulta demasiado lento para vídeo en directo; Tkinter forma parte de la biblioteca estándar de Python evitando problemas de instalación. \\
+    8. Pose 3D y robótica (WP7) & \texttt{solvePnPGeneric} (\texttt{IPPE\_SQUARE}) + \texttt{PyBullet} (\texttt{p.DIRECT} y física 3D) & Marcadores ArUco externos o simulación cinemática pura & \texttt{IPPE\_SQUARE} obtiene la pose 3D directamente del cuadrado del tablero sin marcadores añadidos, y PyBullet proporciona URDF real del Franka Panda con máscara de segmentación y colisiones físicas. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

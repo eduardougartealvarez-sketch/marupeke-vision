@@ -1,4 +1,4 @@
-\section{Interfaz Gráfica e Interfaces de Línea de Comandos}
+\subsection{Interfaz gráfica e interfaces de línea de comandos}
 
 La aplicación principal (\texttt{marupeke\_camera\_app.py}) implementa una interfaz de escritorio en Tkinter con paleta oscura (\textit{Slate-Dark Studio}) sin librerías GUI adicionales:
 \begin{itemize}
@@ -7,7 +7,7 @@ La aplicación principal (\texttt{marupeke\_camera\_app.py}) implementa una inte
   \item \textbf{Panel lateral y widgets propios:} incluye vista previa 2D sincronizada, botones vectoriales redondeados \texttt{ModernButton} dibujados sobre \texttt{Canvas}, selector segmentado \texttt{SpeedSelector} ($1.0\times$ / $2.0\times$ / $4.0\times$), casilla \texttt{Pistas iniciales ya en tablero (PyBullet)} y botones para alternar entre archivo de imagen y cámara en directo.
 \end{itemize}
 
-\subsection{Atajos de teclado verificados}
+\subsubsection{Atajos de teclado verificados}
 
 La Tabla~\ref{tab:atajos} recoge exactamente los enlaces de teclado definidos en el método \texttt{\_bind\_shortcuts} de \texttt{MarupekeCameraApp}.
 
@@ -32,7 +32,7 @@ La Tabla~\ref{tab:atajos} recoge exactamente los enlaces de teclado definidos en
   \end{tabular}
 \end{table}
 
-\subsection{Argumentos de línea de comandos}
+\subsubsection{Argumentos de línea de comandos}
 
 Todos los scripts principales exponen interfaces CLI verificadas mediante \texttt{argparse}:
 \begin{itemize}

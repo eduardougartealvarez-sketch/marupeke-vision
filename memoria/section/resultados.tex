@@ -1,21 +1,64 @@
-\section{Validación y Resultados Experimentales}
+\section{Experimentos y Resultados con Validación Cuantitativa}
 
-Con el fin de mantener una trazabilidad estricta entre lo comprobado directamente en este entorno y los resultados previamente registrados por el autor, esta sección separa explícitamente tres niveles de evidencia: (1) comprobaciones ejecutadas localmente, (2) métricas documentadas en el repositorio y respaldadas por sus capturas gráficas (no re-ejecutadas localmente), y (3) pruebas citadas no verificables por ausencia del script correspondiente.
+Con el fin de mantener una trazabilidad estricta entre las pruebas ejecutadas directamente sobre el código del repositorio y los resultados previamente registrados por el equipo, esta sección separa explícitamente cuatro niveles de evidencia: (1) la validación preliminar de binarización bajo sombras realizada en el Entregable~2, (2) los experimentos cuantitativos ejecutados y reproducibles localmente sobre el código y el resolutor CSP, (3) las métricas documentadas en el repositorio sobre captura real con cámara en directo y simulación física en PyBullet, y (4) las pruebas citadas cuya batería auxiliar no figura en el árbol actual junto con los huecos pendientes del conjunto completo de pruebas.
 
-\subsection{Resultados verificados localmente}
+\subsection{Validación preliminar de binarización bajo sombras (Entregable 2, WP3.2)}
 
-Durante la auditoría local del repositorio clonado se ejecutaron las siguientes comprobaciones reproducibles:
+Durante la fase de prototipado del Entregable~2 se evaluó la robustez de tres esquemas de binarización sobre una imagen sintética de estrés sometida a iluminación direccional no uniforme (gradiente de $120$ a $650\,\text{lux}$). La Tabla~\ref{tab:binarizacion_e2} recoge los resultados cuantitativos documentados en dicho entregable: mientras el umbral global de Otsu colapsa en la mitad sombreada (\SI{57.6}{\percent} de precisión de píxel) y el umbral adaptativo de media vacía el interior de los bloques negros \texttt{\#}, el esquema adaptativo Gaussiano con máscara oscura preserva el \SI{100}{\percent} de los símbolos \texttt{O}/\texttt{X} y bloques sólidos en \SI{4.29}{\milli\second}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Comparación experimental de algoritmos de binarización bajo gradiente de sombra ($120\text{--}650\,\text{lux}$) documentada en el Entregable~2 (WP3.2).}
+  \label{tab:binarizacion_e2}
+  \begin{tabularx}{\textwidth}{@{}p{4.5cm}p{2.8cm}Y@{}}
+    \toprule
+    \textbf{Método de umbralización} & \textbf{Resultado cuantitativo} & \textbf{Comportamiento observado} \\
+    \midrule
+    Otsu global (\texttt{THRESH\_OTSU}) & \SI{57.6}{\percent} precisión de píxel & Falla por completo en la mitad del tablero afectada por la sombra. \\
+    Adaptativo de media (\texttt{MEAN\_C}) & Degradado en bloques \texttt{\#} & Genera artefacto de vaciado interior sobre las casillas negras sólidas. \\
+    Adaptativo Gaussiano + máscara oscura (\texttt{GAUSSIAN\_C}) & \SI{100}{\percent} preservación de glifos y bloques (\SI{4.29}{\milli\second}) & Mantiene íntegras las líneas de cuadrícula, símbolos y bloques bajo sombra direccional. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Validación cuantitativa verificada localmente (código y resolutor CSP)}
+
+Durante la auditoría local del repositorio actual se ejecutaron de forma reproducible las siguientes comprobaciones:
 \begin{enumerate}
   \item \textbf{Integridad sintáctica de los 7 módulos Python:} el análisis de árbol sintáctico (\texttt{ast.parse}) sobre los siete archivos \texttt{.py} del repositorio finalizó sin errores.
-  \item \textbf{Inventario completo de imágenes y ausencia de vídeos:} se verificaron 19 archivos gráficos en el repositorio (14 figuras en \texttt{memoria\_overleaf/figuras/}, 3 muestras en \texttt{samples/}, \texttt{debug\_marupeke.png} de $1856\times 634$\,px y \texttt{debug\_pybullet\_final.png} de $960\times 720$\,px). No existen archivos de vídeo en el repositorio.
-  \item \textbf{Ejecución local de \texttt{marupeke\_solver.py} sobre el tablero real $6\times 6$:} tomando exactamente el tablero inicial reconocido de la captura \texttt{01\_camara\_original.png} (Tabla~\ref{tab:tablero_vivo}), la ejecución directa de \texttt{solve\_marupeke}, \texttt{verify\_solution} y \texttt{build\_move\_explanations} arrojó:
+  \item \textbf{Inventario completo de imágenes y ausencia de vídeos:} se verificaron $19$ archivos gráficos en el repositorio ($14$ figuras en \texttt{memoria\_overleaf/figuras/}, $3$ muestras en \texttt{samples/}, \texttt{debug\_marupeke.png} de $1856\times 634$\,px y \texttt{debug\_pybullet\_final.png} de $960\times 720$\,px). No existen archivos de vídeo en el repositorio.
+  \item \textbf{Resolución verificada del tablero real $6\times 6$ (\texttt{01\_camara\_original.png}):} tomando exactamente la matriz inicial reconocida en la captura real de cámara (Tabla~\ref{tab:tablero_vivo}), la ejecución directa de \texttt{solve\_marupeke}, \texttt{verify\_solution} y \texttt{build\_move\_explanations} arrojó:
   \begin{itemize}
     \item \texttt{solved = True}, \texttt{num\_solutions = 1} (solución única certificada), \texttt{verify\_solution = True}.
     \item \textbf{25 movimientos deducidos} en un tiempo de ejecución medido localmente de \SI{0.333}{\milli\second}.
     \item Coincidencia celda a celda con la matriz solución mostrada en la Tabla~\ref{tab:tablero_vivo} y en las figuras del repositorio.
     \item Primera explicación generada: \textit{``Evita 3 'O' en columna -> 'X' en (3, 1)''}, sobre el triplete $((1,0), (2,0), (3,0))$ en índice $0$, coincidente con la Figura~\ref{fig:modo_tutor}.
   \end{itemize}
+  \item \textbf{Benchmark cuantitativo local del resolutor (\texttt{marupeke\_solver.py}) de $4\times 4$ a $10\times 10$:} utilizando el algoritmo generador de puzzles con solución única implementado en \texttt{generate\_sample\_marupeke.py}, se evaluó \texttt{solve\_marupeke(..., check\_unique=True)} y \texttt{verify\_solution} sobre $75$ tableros únicos repartidos entre $4\times 4$, $6\times 6$, $8\times 8$ y $10\times 10$ (Tabla~\ref{tab:benchmark_solver}), además de $4$ tableros inválidos con infracción 3-en-raya en las cuatro direcciones (horizontal, vertical, diagonal principal y antidiagonal).
 \end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Benchmark cuantitativo verificado localmente sobre \texttt{marupeke\_solver.py} ($N=75$ tableros con solución única + $4$ casos inválidos).}
+  \label{tab:benchmark_solver}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}ccccccccc@{}}
+    \toprule
+    \textbf{Dimensión} & \textbf{Tableros} & \textbf{Bloques \texttt{\#}} & \textbf{Vacías med.} & \textbf{Resueltos / Únicos} & \textbf{Media (ms)} & \textbf{Mediana (ms)} & \textbf{Máx. (ms)} \\
+    \midrule
+    $4\times 4$ & $20$ & $2$ & $9.1$ & $20/20$ (\SI{100}{\percent}) & $0.109$ & $0.087$ & $0.352$ \\
+    $6\times 6$ & $20$ & $5$ & $25.4$ & $20/20$ (\SI{100}{\percent}) & $0.421$ & $0.385$ & $0.743$ \\
+    $8\times 8$ & $20$ & $9$ & $47.9$ & $20/20$ (\SI{100}{\percent}) & $4.155$ & $1.713$ & $27.314$ \\
+    $10\times 10$ & $15$ & $14$ & $78.5$ & $15/15$ (\SI{100}{\percent}) & $3.022$ & $2.274$ & $10.953$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textbf{Detección de pistas inválidas (FR-07, 4 direcciones)}} & \multicolumn{4}{c}{$4/4$ infracciones detectadas y rechazadas (\SI{100}{\percent})} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Los tiempos medios medidos ($0.109\text{--}4.155\,\text{ms}$) y el peor caso observado ($27.314\,\text{ms}$ en $8\times 8$; $10.953\,\text{ms}$ en $10\times 10$) se sitúan muy por debajo de los umbrales fijados en \textbf{PR-04} (media $\le \SI{50}{\milli\second}$ y peor caso $\le \SI{300}{\milli\second}$ en $10\times 10$ incluyendo verificación de unicidad).
 
 \begin{table}[H]
   \centering
@@ -45,7 +88,7 @@ Durante la auditoría local del repositorio clonado se ejecutaron las siguientes
   \end{tabular}
 \end{table}
 
-La Figura~\ref{fig:debug_sample} recoge asimismo el resultado diagnóstico archivado en el raíz del repositorio (\texttt{debug\_marupeke.png}) sobre la fotografía sintética \texttt{samples/marupeke\_6x6\_photo.jpg}.
+La Figura~\ref{fig:debug_sample} recoge asimismo el resultado diagnóstico archivado en la raíz del repositorio (\texttt{debug\_marupeke.png}) sobre la fotografía sintética \texttt{samples/marupeke\_6x6\_photo.jpg}.
 
 \begin{figure}[H]
   \centering
@@ -54,7 +97,7 @@ La Figura~\ref{fig:debug_sample} recoge asimismo el resultado diagnóstico archi
   \label{fig:debug_sample}
 \end{figure}
 
-\subsection{Resultados documentados en el repositorio (no re-ejecutados localmente)}
+\subsection{Resultados en cámara en directo y simulación PyBullet (documentados en el repositorio)}
 
 Los valores de la Tabla~\ref{tab:metricas_repo} proceden de la memoria previa del repositorio (\texttt{memoria\_overleaf/main.tex}) y son coherentes con las lecturas visibles en las capturas de interfaz (\texttt{03\_inspector\_cv\_2x2.png}, \texttt{10\_gui\_ar.png}--\texttt{13\_gui\_inspector.png}: \textit{Aceptable}, \textit{3D: 59°}, \textit{Luz: Uniforme}, \textit{Conf: 99\%}, \textit{Score 0.92}). \textbf{No han sido re-ejecutados localmente} al no disponer en este entorno de cámara física (\texttt{/dev/video0}), entorno gráfico X11 ni las librerías \texttt{opencv-python} y \texttt{pybullet} instaladas en el Python del sistema.
 
@@ -79,9 +122,9 @@ Los valores de la Tabla~\ref{tab:metricas_repo} proceden de la memoria previa de
   \end{tabular}
 \end{table}
 
-\subsection{Pruebas citadas no verificables en el repositorio actual}
+\subsection{Pruebas citadas no verificables y métricas agregadas pendientes}
 
-La memoria original del repositorio (\texttt{memoria\_overleaf/main.tex}) hace referencia a una batería automatizada denominada \texttt{verify\_pro.py}. Dicho script \textbf{no existe en el repositorio clonado}, por lo que ninguno de sus resultados (Tabla~\ref{tab:pruebas_no_verif}) ha podido ser ejecutado ni contrastado localmente; se registran explícitamente como \textbf{no verificados}.
+La memoria previa del repositorio (\texttt{memoria\_overleaf/main.tex}) hace referencia a una batería automatizada denominada \texttt{verify\_pro.py}. Dicho script \textbf{no existe en el repositorio clonado}, por lo que ninguno de sus resultados (Tabla~\ref{tab:pruebas_no_verif}) ha podido ser ejecutado ni contrastado localmente; se registran explícitamente como \textbf{no verificados}.
 
 \begin{table}[H]
   \centering
@@ -98,4 +141,36 @@ La memoria original del repositorio (\texttt{memoria\_overleaf/main.tex}) hace r
     Rendimiento Inspector CV 2$\times$2 & Mosaico en $17.0$\,ms y tolerancia a resoluciones impares ($643\times 481$). & \textbf{No verificado} (script ausente) \\
     \bottomrule
   \end{tabular}
+\end{table}
+
+Asimismo, para cerrar la evaluación agregada sobre el conjunto completo de imágenes y vídeos de validación en condiciones nominales y extendidas (dataset externo en OneDrive no incluido en el repositorio Git), quedan pendientes de consignar los siguientes valores cuantitativos:
+\begin{itemize}
+  \item Tasa global de localización del tablero en el dataset completo de cámara e imágenes digitales (PR-01): \completar[Consignar porcentajes en condiciones nominales y extendidas y error medio de esquina].
+  \item Tasa global de acierto en la inferencia de dimensión $N\times N$ (PR-02): \completar[Consignar porcentaje sobre el conjunto completo de prueba].
+  \item Matriz de confusión por clase (\texttt{\#}, \texttt{.}, \texttt{O}, \texttt{X}) y porcentaje de tableros completos sin error tras votación temporal (PR-03): \completar[Insertar matriz de confusión y precisión agregada].
+  \item Tasa sostenida de refresco en vídeo en directo con seguimiento KLT + AR (PR-06) y error medio de reproyección de centros (PR-07): \completar[Consignar FPS medios medidos en sesión y error de reproyección porcentual].
+\end{itemize}
+
+\subsection{Matriz de verificación frente a los requisitos de desempeño (PR-01 a PR-07)}
+
+La Tabla~\ref{tab:matriz_pr} resume el estado de verificación cuantitativa alcanzado frente a los siete requisitos de desempeño definidos en la Sección~4.4.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Matriz de verificación de requisitos de desempeño (PR-01 a PR-07).}
+  \label{tab:matriz_pr}
+  \begin{tabularx}{\textwidth}{@{}p{1.1cm}p{3.6cm}Yp{3.8cm}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Umbral objetivo} & \textbf{Evidencia observada / documentada} & \textbf{Estado de verificación} \\
+    \midrule
+    PR-01 & $\ge \SI{99.0}{\percent}$ digital; $\ge \SI{95.0}{\percent}$ cámara ($\ge \SI{85.0}{\percent}$ ext.) & Detección verificada en capturas \texttt{02}, \texttt{debug\_marupeke.png} y sesión documentada a $59.0^\circ$. & Parcial en capturas / \completar[Dataset completo] \\
+    PR-02 & $\ge \SI{98.0}{\percent}$ acierto exacto $N\times N$ & Inferencia $6\times 6$ exacta en captura real (\texttt{grid\_score} $= 0.925$). & Parcial en capturas / \completar[Dataset completo] \\
+    PR-03 & $\ge \SI{99.5}{\percent}$ digital; $\ge \SI{99.0}{\percent}$ cámara & Confianza media del \SI{98.6}{\percent} y $36/36$ celdas correctas en la captura real de cámara. & Parcial en sesión / \completar[Matriz de confusión] \\
+    PR-04 & \SI{100}{\percent} exactitud; media $\le \SI{50}{\milli\second}$, máx. $\le \SI{300}{\milli\second}$ & \textbf{Verificado localmente:} $75/75$ ($4\times 4$--$10\times 10$) en $0.109\text{--}4.155\,\text{ms}$ (máx. $27.31\,\text{ms}$); caso real en \SI{0.333}{\milli\second}. & \textbf{Cumplido y verificado} \\
+    PR-05 & Latencia $\le \SI{0.50}{\second}$ (visión $\le \SI{150}{\milli\second}$ + solver $\le \SI{300}{\milli\second}$) & Lectura documentada de \SI{45.7}{\milli\second}/frame en cámara + solver verificado $< \SI{5}{\milli\second}$ ($\approx \SI{50}{\milli\second}$ total sin espera de cámara). & Cumplido en sesión / \completar[Tiempo a 1.er overlay] \\
+    PR-06 & Refresco sostenido $\ge 15\,\text{fps}$ (mín. $10\,\text{fps}$) & Seguimiento híbrido KLT + refresco GUI configurado cada \SI{30}{\milli\second}. & \completar[Medición de FPS sostenidos] \\
+    PR-07 & Reproyección $\le \SI{10}{\percent}$ celda; $\le \SI{1}{\percent}$ falsas soluciones & Verificación \texttt{validate\_board} + \texttt{num\_solutions==1} activa; \texttt{verify\_pro.py} ausente del repo. & Parcial / \completar[Error de reproyección y \texttt{verify\_pro.py}] \\
+    \bottomrule
+  \end{tabularx}
 \end{table}

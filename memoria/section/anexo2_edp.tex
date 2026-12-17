@@ -1,0 +1,60 @@
+\clearpage
+\phantomsection
+\section*{Anexo 2: Estructura de Desglose del Proyecto (EDP) y Planificación Temporal Final}
+\addcontentsline{toc}{section}{Anexo 2: Estructura de Desglose del Proyecto (EDP) y Planificación Temporal Final}
+
+La Estructura de Desglose del Proyecto (EDP / WBS) documentada en el Entregable~2 articula todo el ciclo CDIO del proyecto en nueve paquetes de trabajo principales (\textbf{WP1} a \textbf{WP9}), trazados directamente con las etapas del pipeline y los requisitos funcionales, operacionales y de desempeño.
+
+\subsection*{A2.1 Estructura de Desglose del Proyecto (EDP / WBS)}
+
+La Tabla~\ref{tab:edp_final} recoge todos los paquetes de trabajo identificados en la documentación previa junto con su alcance técnico, el estado alcanzado en el Entregable~3 y los huecos de registro horario y fechas reales pendientes de exportar desde ClickUp y del Entregable~1.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Estructura de Desglose del Proyecto (EDP / WBS) y estado final de ejecución.}
+  \label{tab:edp_final}
+  \begin{tabularx}{\textwidth}{@{}p{1.4cm}p{3.0cm}Yp{2.5cm}p{2.2cm}@{}}
+    \toprule
+    \textbf{ID WBS} & \textbf{Paquete de trabajo} & \textbf{Alcance técnico documentado} & \textbf{Estado final (E3)} & \textbf{Horas / Resp.} \\
+    \midrule
+    WP1 & Gestión, planificación y seguimiento & Planificación inicial (E1), gestión de riesgos, actas semanales y control de horas en ClickUp. & Cerrado (Actas 2--4 documentadas). & \completar[Horas y Resp.] \\
+    WP2 & Exploración tecnológica y especificación & Estado del arte, refinamiento FR/OR/PR, análisis multicriterio de herramientas y diseño de contratos. & Completado (E2 y Sección 3--5). & \completar[Horas y Resp.] \\
+    WP3 & Adquisición y preprocesado (\texttt{WP3.1--3.2}) & Ingesta cámara/imagen (\texttt{VideoCapture}) y binarización adaptativa bajo sombras. & Completado (\texttt{marupeke\_vision.py}). & \completar[Horas y Resp.] \\
+    WP4 & Detección, rectificación y orden $N$ (\texttt{WP4.1--4.3}) & Contornos + \texttt{approxPolyDP}, homografía, KLT + RANSAC y perfiles 1D \textit{black-hat} + Sobel. & Completado (\texttt{marupeke\_vision.py}). & \completar[Horas y Resp.] \\
+    WP5 & Clasificación de celdas y estabilización (\texttt{WP5.1--5.2}) & Normalización IRLS 2D, clasificación geométrica $64\times 64$ y votación temporal de 5 frames. & Completado (\texttt{marupeke\_vision.py}). & \completar[Horas y Resp.] \\
+    WP6 & Resolutor CSP y explicador (\texttt{WP6.1--6.3}) & Validación R2, propagación FIFO Par/Hueco, MRV \textit{backtracking}, unicidad y \texttt{explain\_move}. & Completado y verificado (\texttt{marupeke\_solver.py}). & \completar[Horas y Resp.] \\
+    WP7 & AR, GUI, Robot VR y PyBullet (\texttt{WP7.1--7.2}) & Interfaz Tkinter, modos AR, Tutor AR, Robot VR (\texttt{solvePnPGeneric}), Inspector CV 2$\times$2 y \texttt{pick\_and\_place.py}. & Completado en código (\texttt{vr\_robot\_ar.py}, etc.). & \completar[Horas y Resp.] \\
+    WP8 & Validación y benchmarking & Pruebas unitarias, validación en cámara y simulación PyBullet. & Parcial (solver verificado; falta \texttt{verify\_pro.py}). & \completar[Horas y Resp.] \\
+    WP9 & Documentación final y cierre & Redacción e integración de la memoria técnica final del Entregable~3 en \LaTeX{}. & En cierre (presente memoria). & \completar[Horas y Resp.] \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection*{A2.2 Hitos y planificación temporal final}
+
+La Tabla~\ref{tab:hitos_temporales} recoge los hitos temporales constatados en las actas del proyecto, en las fechas de compilación de las memorias previas y en el historial del repositorio Git, dejando marcados aquellos hitos cuya fecha exacta planificada o real consta únicamente en el Entregable~1 o en ClickUp.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Cronología de hitos verificados y pendientes de completar.}
+  \label{tab:hitos_temporales}
+  \begin{tabularx}{\textwidth}{@{}p{2.8cm}Yp{3.5cm}@{}}
+    \toprule
+    \textbf{Fecha} & \textbf{Hito / evento documentado} & \textbf{Fuente de evidencia} \\
+    \midrule
+    \completar[Fecha E1] & Entrega del Entregable~1 (concepción, EDP inicial, ODS y riesgos). & \completar[Entregable 1] \\
+    17/10/2026 & Acta n.º~2: revisión tras E1, reparto de tareas E2 y validación de horas en ClickUp. & \texttt{memoria-anterior.pdf} (p.~29) \\
+    24/10/2026 & Acta n.º~3: selección de stack Python + OpenCV, pipeline en 6 etapas; equipo pasa a 4 integrantes. & \texttt{memoria-anterior.pdf} (p.~30) \\
+    31/10/2026 & Acta n.º~4: demostración del primer prototipo funcional de visión y ajustes de preprocesado. & \texttt{memoria-anterior.pdf} (p.~31) \\
+    05/11/2026 -- 15/11/2026 & Fechas límite internas de tareas de requisitos, resumen y maquetación \LaTeX{} del E2. & Acta n.º~3 y Acta n.º~4 \\
+    20/11/2026 & Compilación de la memoria del Entregable~2 (\texttt{Delivery 2}). & Metadatos PDF \texttt{memoria-anterior.pdf} \\
+    03/12/2026 & Versión previa de memoria técnica en Overleaf (\texttt{memoria\_overleaf/main.tex}). & Repositorio Git \\
+    17/12/2026 & Integración de los 7 módulos, capturas, README y memoria \LaTeX{} UPM en GitHub. & Historial \texttt{git log} \\
+    \completar[Fecha E3] & Entrega y defensa final del Entregable~3. & \completar[Calendario oficial] \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Diagrama de Gantt final (planificación inicial frente a ejecución real):} \completar[Insertar captura o tabla exportada del diagrama de Gantt final desde ClickUp].

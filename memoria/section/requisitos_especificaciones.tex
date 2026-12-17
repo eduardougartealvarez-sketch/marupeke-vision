@@ -1,0 +1,144 @@
+\section{Requisitos y Especificaciones del Sistema}
+
+A partir de la concepción inicial (Entregable~1), la exploración tecnológica del Entregable~2 y la consolidación final del software en \textit{Marupeke Vision Studio}, esta sección detalla las especificaciones técnicas de hardware, software y contratos de datos, junto con los requisitos funcionales (FR), operacionales (OR) y de desempeño (PR).
+
+\subsection{Especificaciones del sistema}
+
+\subsubsection{Pila tecnológica y librerías de software}
+
+El sistema se ha implementado íntegramente en \textbf{Python} sobre CPU estándar sin aceleración GPU ni librerías de aprendizaje profundo. La Tabla~\ref{tab:stack_software} contrasta la especificación planificada en el Entregable~2 con las dependencias efectivamente importadas y verificadas en los siete módulos del repositorio final.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Especificación de la pila de software y verificación en el repositorio final.}
+  \label{tab:stack_software}
+  \begin{tabularx}{\textwidth}{@{}p{3.2cm}p{2.2cm}p{2.2cm}Y@{}}
+    \toprule
+    \textbf{Componente} & \textbf{Versión especificada} & \textbf{Ámbito WBS} & \textbf{Rol técnico y estado en el repositorio final} \\
+    \midrule
+    Python (CPython) & $\ge 3.10$ / $3.11$ & WP3--WP8 & Lenguaje principal, máquina de estados concurrente, resolutor CSP y CLI. Verificado en los 7 módulos. \\
+    OpenCV (\texttt{cv2}) & $\ge 4.9.0$ & WP3--WP5, WP7 & Visión clásica: umbral adaptativo, Canny, Otsu, homografía, perfiles, flujo óptico KLT, RANSAC, \texttt{solvePnPGeneric} y composición AR. \\
+    NumPy & $\ge 1.26.0$ & WP3--WP7 & Búferes \texttt{uint8}/\texttt{float32}, perfiles 1D, ajuste polinomial IRLS 2D y álgebra proyectiva. \\
+    Pillow (\texttt{PIL}) & $\ge 10.0$ & WP7 & Conversión eficiente de fotogramas BGR/RGB hacia objetos \texttt{ImageTk.PhotoImage} en la interfaz Tkinter. \\
+    Tkinter & Stdlib & WP7 & Interfaz gráfica \textit{Slate-Dark Studio} sin dependencias GUI externas. \\
+    PyBullet (\texttt{pybullet\_data}) & $\ge 3.2$ & WP7 & Renderizado \textit{headless} (\texttt{p.DIRECT}) del Franka Panda para Robot VR y simulación física 3D completa (\texttt{pick\_and\_place.py}). \\
+    \midrule
+    \textit{MSS (\texttt{mss})} & $\ge 9.0.1$ & WP3, WP8 & Especificado en Entregable~2 para captura de ventana; sustituido en la versión final por lectura directa de archivos de imagen y cámara \texttt{VideoCapture}. \\
+    \textit{Pytest / Ruff} & $\ge 8.0.0$ & WP6, WP8 & Especificados en Entregable~2 para pruebas automáticas y estilo; no figuran scripts \texttt{pytest} ni \texttt{requirements.txt} en el repositorio actual. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Entorno de desarrollo y ejecución}
+
+Para asegurar portabilidad multiplataforma entre Windows 10/11, Ubuntu Linux 22.04/24.04 LTS y macOS, el entorno se diseñó en torno a entornos virtuales aislados (\texttt{python -m venv .venv}), Visual Studio Code como IDE estándar (con Python, Pylance y GitLens), MATLAB R2025b bajo licencia UPM como entorno auxiliar de consulta puntual y repositorio Git con control de ramas. Cabe señalar como aspecto de mejora que el repositorio raíz actual no incluye todavía un archivo \texttt{requirements.txt} con versiones fijadas.
+
+\subsubsection{Especificaciones de hardware, sensor y escena física}
+
+En coherencia con los criterios de accesibilidad y sostenibilidad (Anexo~1, ODS~9 y ODS~12), el sistema está dimensionado para ejecutarse en ordenadores portátiles convencionales sin GPU discreta ni cámaras industriales (Tabla~\ref{tab:spec_hardware}).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Especificaciones de hardware, adquisición sensorial y condiciones físicas de escena.}
+  \label{tab:spec_hardware}
+  \begin{tabularx}{\textwidth}{@{}p{3.4cm}p{4.6cm}Y@{}}
+    \toprule
+    \textbf{Subsistema} & \textbf{Especificación mínima} & \textbf{Especificación recomendada / verificada} \\
+    \midrule
+    Procesador (CPU) & Doble núcleo x86\_64 / ARM64 a $2.0\,\text{GHz}$ & Cuatro núcleos o superior a $\ge 2.6\,\text{GHz}$ (ej. Intel Core i5 / AMD Ryzen 5). \\
+    Memoria (RAM) & $4\,\text{GB}$ DDR4 & $\ge 8\,\text{GB}$ DDR4/DDR5 (huella de pipeline $< 350\,\text{MB}$). \\
+    Gráficos (GPU) & Gráficos integrados en CPU & Sin GPU dedicada requerida (ejecución \SI{100}{\percent} en CPU). \\
+    Sensor de cámara & Webcam USB $720$p a $15\,\text{fps}$ (o $640\times 480$\,px) & Webcam UVC $720$p/$1080$p a $30\,\text{fps}$ (captura real verificada a $640\times 480$\,px en \texttt{/dev/video0}). \\
+    Ingesta digital & Imágenes estáticas PNG/JPG ($\ge 640\times 480$\,px) & Capturas limpias o fotografías sintéticas/reales en PNG/JPG sin restricción de tamaño. \\
+    Soporte del tablero & Cuadrícula $N\times N$ impresa en papel mate o pantalla & Impresión de alto contraste o pantalla de tableta/monitor; bordes definidos. \\
+    Geometría de operación & Distancia $20\text{--}60\,\text{cm}$; celda $\ge 20\,\text{px}$ & Rotación en plano $0^\circ\text{--}360^\circ$; inclinación 3D nominal $\le 15^\circ$, extendida $\le 30^\circ$ (probada hasta $59.0^\circ$ en captura real). \\
+    Iluminación de escena & Luz ambiental interior $\ge 100\,\text{lux}$ & Iluminación difusa $300\text{--}800\,\text{lux}$; tolera sombras suaves direccionales y viñeteado compensados por IRLS 2D. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Contratos internos de datos}
+
+El desacoplamiento entre los módulos de visión, lógica combinatoria, visualización y simulación física se articula mediante tres contratos de datos estrictos:
+\begin{enumerate}
+  \item \textbf{Contrato Frame y Homografía (WP3 $\rightarrow$ WP4 $\rightarrow$ WP7):} fotograma BGR contiguo \texttt{uint8} $I \in \{0,\dots,255\}^{H\times W\times 3}$, cuadrilátero ordenado de esquinas exteriores $C \in \mathbb{R}^{4\times 2}$ (\texttt{[TL, TR, BR, BL]}) y matriz homográfica $H \in \mathbb{R}^{3\times 3}$ hacia la vista rectificada de resolución $\max(600, 100N)\,\text{px}$.
+  \item \textbf{Contrato Tablero Reconocido (WP5 $\rightarrow$ WP6):} matriz de caracteres $N\times N$ con símbolos en $\{\texttt{'.'}, \texttt{'\#'}, \texttt{'O'}, \texttt{'X'}\}$ acompañada de las confianzas por celda $P \in [0,1]^{N\times N}$, puntuación espectral de cuadrícula y métricas ópticas.
+  \item \textbf{Contrato Solución y Actuación (WP6 $\rightarrow$ WP7):} objeto \texttt{SolveResult} con matriz resuelta, booleano \texttt{solved}, contador \texttt{num\_solutions} (unicidad), lista ordenada \texttt{move\_order}, explicaciones causales \texttt{MoveExplanation} y exportación JSON (\texttt{initial\_board}, \texttt{solution}, \texttt{move\_order}, \texttt{num\_solutions}) consumida por \texttt{pick\_and\_place.py}.
+\end{enumerate}
+
+\subsection{Requisitos funcionales}
+
+La Tabla~\ref{tab:req_funcionales} recoge los diez requisitos funcionales (FR-01 a FR-10) definidos desde el Entregable~2 junto con su trazabilidad WBS, método de verificación y estado alcanzado en el sistema final.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Requisitos funcionales (FR), trazabilidad WBS y grado de cumplimiento final.}
+  \label{tab:req_funcionales}
+  \begin{tabularx}{\textwidth}{@{}p{1.0cm}Yp{1.3cm}p{0.8cm}p{3.6cm}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Descripción del requisito} & \textbf{WBS} & \textbf{Verif.} & \textbf{Estado final} \\
+    \midrule
+    FR-01 & Ingerir imágenes en tiempo real desde webcam USB/integrada o desde archivos de imagen digitales (PNG, JPG). & WP3 & D & Implementado (\texttt{cv2.VideoCapture} y carga de archivo). \\
+    FR-02 & Preprocesar fotogramas mediante escala de grises, suavizado Gaussiano y segmentación adaptativa ante sombras. & WP3 & T & Implementado (máscaras adaptativa, Canny y Otsu + IRLS 2D). \\
+    FR-03 & Localizar automáticamente el contorno exterior del tablero, ordenar sus 4 esquinas y rectificar mediante homografía $H$. & WP4 & T & Implementado (\texttt{\_extract\_\allowbreak quad\_candidates} + \texttt{warpPerspective}). \\
+    FR-04 & Descubrir automáticamente el orden $N\times N$ mediante perfiles de proyección de bordes y segmentar las celdas. & WP4 & T & Implementado ($6\times 6$--$10\times 10$ cámara; $4\times 4$--$10\times 10$ estática). \\
+    FR-05 & Clasificar cada celda en bloque, vacía, \texttt{O} o \texttt{X} con descriptores clásicos y puntuación de confianza. & WP5 & T & Implementado (\texttt{classify\_cell} en lienzo $64\times 64$). \\
+    FR-06 & Fusionar lecturas entre fotogramas por votación mayoritaria temporal antes de habilitar la resolución. & WP5 & T & Implementado (\texttt{\_stabilize\_board}, ventana de 5 lecturas). \\
+    FR-07 & Validar consistencia de pistas iniciales frente a la Regla R2 antes de resolver, alertando errores de lectura. & WP6 & T & Implementado (\texttt{validate\_board} + alerta roja 3-en-raya). \\
+    FR-08 & Resolver determinísticamente mediante propagación de restricciones + \textit{backtracking} y verificar unicidad. & WP6 & T & Implementado y verificado (\texttt{solve\_marupeke}). \\
+    FR-09 & Superponer los símbolos deducidos sobre celdas vacías mediante $H^{-1}$ y seguimiento KLT entre fotogramas. & WP4, WP7 & D & Implementado + ampliado con Tutor AR, Robot VR y PyBullet. \\
+    FR-10 & Proveer una GUI en tiempo real con vista AR, tablero rectificado, tamaño detectado, estado y telemetría. & WP7 & D & Implementado (\textit{Slate-Dark Studio} + Inspector CV 2$\times$2). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Requisitos operacionales}
+
+La Tabla~\ref{tab:req_operacionales} sintetiza los siete requisitos operacionales (OR-01 a OR-07) y señala con transparencia las desviaciones o matices observados en el árbol final del repositorio.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Requisitos operacionales (OR) y envolvente operativa verificada.}
+  \label{tab:req_operacionales}
+  \begin{tabularx}{\textwidth}{@{}p{1.2cm}p{2.6cm}Yp{1.4cm}p{0.9cm}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Atributo} & \textbf{Especificación operacional objetivo y notas de cumplimiento} & \textbf{WBS} & \textbf{Verif.} \\
+    \midrule
+    OR-01 & Plataforma & Python 3.10+/3.11+ con OpenCV y NumPy en portátil estándar (CPU-only, sin GPU). Cumplido en arquitectura de los 7 módulos. & WP3--WP7 & I \\
+    OR-02 & Resolución & Soportar entradas de $640\times 480$\,px a $1920\times 1080$\,px. Verificado en código (reducción interna a lado máx. $720$\,px en detección rápida). & WP3 & T \\
+    OR-03 & Rango $N\times N$ & Cuadrículas cuadradas $4\times 4$ a $10\times 10$ sin selector manual. En imagen estática soporta $4\times 4$--$10\times 10$; en vídeo en directo se acotó a $6\times 6$--$10\times 10$ (\texttt{CAMERA\_GRID\_CANDIDATES}) para evitar confusiones con subcuadrículas. & WP4, WP6 & T \\
+    OR-04 & Geometría & Invariancia $0^\circ\text{--}360^\circ$ en plano e inclinación $\le 15^\circ$ nominal ($\le 30^\circ$ extendida). En captura real documentada tolera hasta $59.0^\circ$. & WP4 & T \\
+    OR-05 & Iluminación & $300\text{--}800\,\text{lux}$ nominales ($\ge 100\,\text{lux}$ extendidos) y sombras suaves hasta el \SI{30}{\percent}, reforzado con normalización IRLS 2D. & WP3, WP5 & T \\
+    OR-06 & Visión clásica & Pipeline central \SI{100}{\percent} clásico sin modelos ML/DL. Cumplido estrictamente en todos los módulos. & WP3--WP5 & I \\
+    OR-07 & Modularidad y pruebas & Paquetes desacoplados bajo Git Flow y cobertura \texttt{pytest} $\ge \SI{85}{\percent}$. Arquitectura modular cumplida en 7 archivos; la batería \texttt{pytest} no figura actualmente en el repositorio. & WP6, WP8 & I \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Requisitos de desempeño}
+
+La Tabla~\ref{tab:req_desempeno} establece los siete requisitos cuantitativos de desempeño (PR-01 a PR-07) fijados como umbral de aceptación para la validación final del sistema (evaluados en la Sección~7).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Requisitos cuantitativos de desempeño (PR) del proyecto.}
+  \label{tab:req_desempeno}
+  \begin{tabularx}{\textwidth}{@{}p{1.2cm}p{3.4cm}Yp{1.5cm}p{0.9cm}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Métrica} & \textbf{Umbral cuantitativo objetivo} & \textbf{WBS} & \textbf{Verif.} \\
+    \midrule
+    PR-01 & Localización de tablero & $\ge \SI{99.0}{\percent}$ en entradas digitales; $\ge \SI{95.0}{\percent}$ en cámara nominal ($\ge \SI{85.0}{\percent}$ en inclinación/sombra extendida), error de esquina $\le \SI{2}{\percent}$ del lado. & WP4, WP8 & T \\
+    PR-02 & Inferencia $N\times N$ & $\ge \SI{98.0}{\percent}$ de acierto exacto de dimensión en $N \in \{4,\dots,10\}$. & WP4, WP8 & T \\
+    PR-03 & Clasificación de celda & $\ge \SI{99.5}{\percent}$ por celda en digital y $\ge \SI{99.0}{\percent}$ por fotograma en cámara nominal ($\ge \SI{95.0}{\percent}$ tableros completos sin error tras votación temporal). & WP5, WP8 & T \\
+    PR-04 & Velocidad y completitud del solver & \SI{100}{\percent} de soluciones exactas en tableros válidos; tiempo medio $\le \SI{50}{\milli\second}$ y peor caso $\le \SI{300}{\milli\second}$ en $10\times 10$ (incluyendo unicidad). & WP6, WP8 & T \\
+    PR-05 & Latencia extremo a extremo & Latencia en imagen única $\le \SI{0.50}{\second}$ (visión $\le \SI{150}{\milli\second}$ + solver $\le \SI{300}{\milli\second}$ + overlay $\le \SI{50}{\milli\second}$); tiempo hasta primer overlay en vídeo $\le \SI{1.50}{\second}$. & WP3--WP7 & T \\
+    PR-06 & Tasa de refresco en vivo & Refresco sostenido $\ge 15\,\text{fps}$ (mínimo $\ge 10\,\text{fps}$) durante seguimiento en vivo y superposición AR en CPU. & WP4, WP7 & T \\
+    PR-07 & Registro AR y seguridad & Error medio de reproyección de centros $\le \SI{10}{\percent}$ del ancho de celda; tasa de soluciones falsas mostradas $\le \SI{1}{\percent}$ (\SI{0}{\percent} en digital). & WP6--WP8 & T \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

@@ -1,4 +1,4 @@
-\section{Arquitectura Modular y Concurrencia}
+\subsection{Arquitectura modular y modelo de concurrencia en cuatro hilos}
 
 El repositorio implementa el sistema completo en siete módulos Python desacoplados en el directorio raíz, sin dependencias de aprendizaje profundo. La Tabla~\ref{tab:modulos} resume los archivos fuente verificados en el código, su extensión real y su responsabilidad dentro del flujo de datos.
 
@@ -22,7 +22,7 @@ El repositorio implementa el sistema completo en siete módulos Python desacopla
   \end{tabular}
 \end{table}
 
-\subsection{Flujo de datos entre módulos}
+\subsubsection{Flujo de datos entre módulos}
 
 La arquitectura separa la percepción visual, la lógica combinatoria, la visualización diagnóstica y la actuación robótica:
 \begin{itemize}
@@ -32,7 +32,7 @@ La arquitectura separa la percepción visual, la lógica combinatoria, la visual
   \item Al pulsar el botón de simulación física, \texttt{export\_board\_json} serializa \texttt{initial\_board}, \texttt{solution}, \texttt{move\_order} y \texttt{num\_solutions} en un archivo JSON temporal y lanza \texttt{pick\_and\_place.py -{}-board-json} como subproceso independiente.
 \end{itemize}
 
-\subsection{Modelo de concurrencia en cuatro hilos}
+\subsubsection{Modelo de concurrencia en cuatro hilos}
 
 Para evitar bloqueos de la interfaz gráfica durante el procesado de imagen o el renderizado 3D offscreen, la aplicación coordina cuatro hilos protegidos mediante objetos \texttt{threading.Lock} y \texttt{threading.Event}:
 \begin{enumerate}
@@ -42,6 +42,6 @@ Para evitar bloqueos de la interfaz gráfica durante el procesado de imagen o el
   \item \textbf{Hilo principal de interfaz Tkinter (\texttt{\_ui\_tick}):} se programa cada \SI{30}{\milli\second} (\texttt{root.after(30, ...)}), compone en tiempo real la capa gráfica activa mediante \texttt{render\_display\_frame} y actualiza el lienzo de vista previa, los indicadores de estado y la barra contextual.
 \end{enumerate}
 
-\subsection{Dependencias verificadas}
+\subsubsection{Dependencias verificadas}
 
 A partir de las importaciones directas de los siete scripts, las dependencias del sistema son Python 3.10+ junto con \texttt{opencv-python} (\texttt{cv2}), \texttt{numpy}, \texttt{pillow} (\texttt{PIL}), \texttt{pybullet} (con \texttt{pybullet\_data}) y \texttt{tkinter} (integrado en la biblioteca estándar o mediante \texttt{python3-tk} en Debian/Ubuntu). Cabe señalar que el repositorio no incluye un archivo \texttt{requirements.txt} con versiones fijadas, por lo que las versiones exactas instaladas originalmente durante la captura del autor no están especificadas en el árbol de código.

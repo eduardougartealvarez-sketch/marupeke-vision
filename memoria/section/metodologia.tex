@@ -1,0 +1,96 @@
+\section{Metodología y Algoritmos Implementados}
+
+Siguiendo el principio rector del proyecto (\textbf{OR-06: línea base \SI{100}{\percent} clásica y determinista primero}), la metodología de ingeniería combina un flujo de procesamiento secuencial en seis etapas con una arquitectura software desacoplada y concurrente. A diferencia de los sistemas monolíticos acoplados a una única fuente de vídeo o a inferencia neuronal, cada etapa intercambia exclusivamente estructuras de datos tipadas y verificables, permitiendo validar por separado la percepción visual, el razonamiento combinatorio, la Realidad Aumentada, la estimación de pose 3D y la actuación robótica.
+
+\subsection{Flujo de procesamiento en seis etapas y ciclo operativo en vivo}
+
+Acordado en la fase de diseño técnico (Acta n.º~3, Anexo~6) y consolidado en la implementación final, el procesamiento completo se organiza en seis etapas trazadas con la EDP:
+\begin{enumerate}
+  \item \textbf{Etapa 1 --- Adquisición y preprocesado (WP3):} lectura continua desde webcam (\texttt{cv2.VideoCapture}) o archivo estático, relleno perimetral blanco, conversión a grises y suavizado Gaussiano $5\times 5$.
+  \item \textbf{Etapa 2 --- Localización del tablero, rectificación e inferencia espectral de $N$ (WP4):} segmentación multitécnica (umbral adaptativo Gaussiano, Canny dilatado y Otsu), aproximación poligonal, rectificación homográfica, perfiles 1D \textit{black-hat} + Sobel y cinco barreras anti-falsos positivos.
+  \item \textbf{Etapa 3 --- Normalización 2D y reconocimiento clásico de celdas (WP5):} refinamiento local de las $N+1$ líneas, ajuste polinomial IRLS 2D de iluminación, clasificación geométrica de las cuatro clases (\texttt{\#}, \texttt{.}, \texttt{O}, \texttt{X}) en lienzo $64\times 64$ y votación mayoritaria temporal en ventana deslizante de hasta $5$ lecturas.
+  \item \textbf{Etapa 4 --- Validación de consistencia y resolutor combinatorio CSP (WP6):} comprobación de la Regla~R2 inicial (\texttt{validate\_board}), propagación FIFO (Par y Hueco), ramificación heurística con verificación de unicidad (\texttt{solve\_marupeke}) y generación de explicaciones causales (\texttt{build\_move\_explanations}).
+  \item \textbf{Etapa 5 --- Seguimiento híbrido, proyección multimodal y robótica (WP7):} seguimiento KLT + RANSAC entre fotogramas para mantener el registro en vivo, reproyección por $H^{-1}$ (modos AR y Tutor), estimación 3D \texttt{solvePnPGeneric} + composición PyBullet \textit{headless} (Robot VR) y exportación JSON hacia el simulador físico \textit{pick-and-place}.
+  \item \textbf{Etapa 6 --- Telemetría óptica y validación (WP8):} cálculo en tiempo real de nitidez Laplaciana, uniformidad de iluminación 2D, ángulo de inclinación 3D, mosaico Inspector CV 2$\times$2 y evaluación cuantitativa frente a los requisitos PR-01 a PR-07.
+\end{enumerate}
+
+Durante la operación interactiva con cámara en vivo (\texttt{BoardTrackerController}), la aplicación ejecuta una máquina de estados de cuatro fases:
+\begin{itemize}
+  \item \textbf{Estado 1 --- Escaneo (\textit{Scan}):} ejecuta \texttt{extract\_board\_from\_frame} buscando un tablero que supere las cinco barreras espectrales y semánticas.
+  \item \textbf{Estado 2 --- Estabilización temporal (\textit{Stabilize}):} acumula hasta $5$ lecturas consecutivas del mismo orden $N\times N$ y aplica votación mayoritaria celda a celda para suprimir parpadeos de iluminación o enfoque.
+  \item \textbf{Estado 3 --- Validación y resolución única (\textit{Solve Once}):} valida la ausencia de infracciones 3-en-raya (si existen, activa la alerta roja visual \texttt{draw\_violation\_overlay}), resuelve el tablero una sola vez mediante caché de hasta $64$ instancias y almacena la solución junto a \texttt{move\_order}.
+  \item \textbf{Estado 4 --- Seguimiento híbrido y proyección (\textit{Track \& Project}):} al fijar un modo activo (\textit{AR}, \textit{Tutor} o \textit{Robot VR}), alterna entre redetección rápida y flujo óptico KLT + RANSAC validado por \texttt{verify\_board\_quad\_present}. Si el tablero desaparece durante más de $3$ fotogramas consecutivos, la superposición se oculta al instante y el controlador vuelve al Estado~1.
+\end{itemize}
+
+La Figura~\ref{fig:pipeline_tikz} sintetiza gráficamente el flujo completo de algoritmos y contratos de datos entre módulos.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.65cm and 0.75cm,
+    box/.style={rectangle, draw=upmdark, thick, rounded corners=4pt, fill=bggray,
+                text width=3.1cm, align=center, font=\footnotesize\sffamily, minimum height=1.15cm, inner sep=4pt},
+    outbox/.style={rectangle, draw=upmblue, thick, rounded corners=4pt, fill=blue!6,
+                text width=2.8cm, align=center, font=\footnotesize\sffamily, minimum height=1.0cm, inner sep=4pt},
+    arrow/.style={-{Stealth[length=2.3mm]}, thick, color=upmdark}
+  ]
+    \node[box] (acq) {\textbf{1. Ingesta}\\Cámara / Imagen\\Suavizado $5\times 5$};
+    \node[box, right=of acq] (quad) {\textbf{2. Segmentación}\\Adaptativo + Canny + Otsu\\ \texttt{approxPolyDP}};
+    \node[box, right=of quad] (spec) {\textbf{3. Perfiles 1D y Barreras}\\Black-hat + Sobel\\$\text{score}(N)$ ($4$--$10$)};
+    \node[box, right=of spec] (cls) {\textbf{4. IRLS y Celdas}\\Normalización 2D\\Clasificador $64\times 64$};
+
+    \node[box, below=1.05cm of cls] (stab) {\textbf{5. Estabilización}\\Voto mayoritario ($5$)\\ \texttt{validate\_board}};
+    \node[box, left=of stab] (csp) {\textbf{6. Resolutor CSP}\\Cola FIFO (Par/Hueco)\\MRV + Unicidad};
+    \node[box, left=of csp] (trk) {\textbf{7. Tracking Híbrido}\\KLT Shi-Tomasi\\RANSAC + $H^{-1}$};
+    \node[box, left=of trk] (pnp) {\textbf{8. Pose 3D y GUI}\\ \texttt{solvePnPGeneric}\\4 Hilos Tkinter};
+
+    \node[outbox, below=1.05cm of pnp] (out_ar) {\textbf{Modo AR}\\Overlay $H^{-1}$};
+    \node[outbox, right=0.55cm of out_ar] (out_tut) {\textbf{Modo Tutor}\\Triplete causal};
+    \node[outbox, right=0.55cm of out_tut] (out_vr) {\textbf{Robot VR}\\PyBullet \texttt{p.DIRECT}};
+    \node[outbox, right=0.55cm of out_vr] (out_sim) {\textbf{PyBullet 3D}\\ \textit{Pick-and-Place} JSON};
+
+    \draw[arrow] (acq) -- (quad);
+    \draw[arrow] (quad) -- (spec);
+    \draw[arrow] (spec) -- (cls);
+    \draw[arrow] (cls) -- (stab);
+    \draw[arrow] (stab) -- (csp);
+    \draw[arrow] (csp) -- (trk);
+    \draw[arrow] (trk) -- (pnp);
+
+    \draw[arrow] (pnp.south) -- ++(0,-0.45) -| (out_ar.north);
+    \draw[arrow] (pnp.south) -- ++(0,-0.45) -| (out_tut.north);
+    \draw[arrow] (pnp.south) -- ++(0,-0.45) -| (out_vr.north);
+    \draw[arrow] (csp.south) -- ++(0,-0.35) -| (out_sim.north);
+  \end{tikzpicture}%
+  }
+  \caption{Arquitectura algorítmica integral de \textit{Marupeke Vision Studio} desde la captura hasta los cuatro modos de resolución e interacción.}
+  \label{fig:pipeline_tikz}
+\end{figure}
+
+% Subsecciones técnicas detalladas (algoritmos e implementación)
+\input{section/arquitectura}
+\input{section/vision_clasica}
+\input{section/resolutor}
+\input{section/modos_interactivos}
+\input{section/interfaz}
+
+\subsection{Estrategia de validación y pruebas en tres capas}
+
+Para evaluar el grado de cumplimiento respecto a los requisitos de la Sección~4, la metodología de validación se organizó en tres niveles complementarios (Tabla~\ref{tab:estrategia_validacion}): pruebas unitarias de lógica y descriptores, pruebas por módulo sobre conjuntos de imágenes sintéticas y reales, y validación integral extremo a extremo.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Estrategia de validación en tres capas y trazabilidad con requisitos.}
+  \label{tab:estrategia_validacion}
+  \begin{tabularx}{\textwidth}{@{}p{2.9cm}p{3.0cm}Yp{3.5cm}@{}}
+    \toprule
+    \textbf{Capa de prueba} & \textbf{Ámbito (WBS)} & \textbf{Variables medidas} & \textbf{Criterio objetivo} \\
+    \midrule
+    Pruebas unitarias & Resolutor y clasificador (WP5, WP6) & Exactitud en tableros válidos $4\times 4$--$10\times 10$, detección de pistas inválidas y unicidad. & \SI{100}{\percent} de soluciones exactas (PR-04); cobertura $\ge \SI{85}{\percent}$ (OR-07). \\
+    Pruebas de módulo de visión & Binarización, rectificación y celdas (WP3--WP5) & Tasa de detección de cuadrilátero, inferencia exacta $N\times N$ y precisión por celda bajo sombras e inclinación. & Detección $\ge \SI{95}{\percent}$ cámara / $\ge \SI{99}{\percent}$ digital (PR-01); $N$ $\ge \SI{98}{\percent}$ (PR-02); celdas $\ge \SI{99}{\percent}$ (PR-03). \\
+    Validación extremo a extremo & Pipeline completo y modos AR/VR/PyBullet (WP3--WP8) & Latencia total, tasa de FPS en seguimiento, error de reproyección y ausencia de falsos positivos en escenas vacías. & Latencia $\le \SI{0.50}{\second}$ (PR-05); $\ge 15\,\text{fps}$ (PR-06); alineación $\le \SI{10}{\percent}$ celda (PR-07). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

@@ -1,10 +1,10 @@
-\section{Modos Interactivos y Simulación Robótica}
+\subsection{Algoritmos de visualización multimodal, estimación de pose 3D y robótica}
 
 Sobre el tablero detectado y resuelto, \textit{Marupeke Vision Studio} ofrece cuatro modos de resolución y tres herramientas de análisis óptico en vivo.
 
-\subsection{Modo Realidad Aumentada (AR)}
+\subsubsection{Modo Realidad Aumentada (AR)}
 
-La función \texttt{render\_ar\_solution\_overlay} (\texttt{marupeke\_vision.py}) dibuja únicamente las celdas inicialmente vacías sobre un lienzo canónico de resolución $\max(600, 100N)$, empleando círculos azules para \texttt{O} y cruces rojas para \texttt{X} con halo blanco de contraste y un sombreado suave por celda, junto con las líneas refinadas de cuadrícula. Mediante \texttt{cv2.getPerspectiveTransform} y \texttt{cv2.warpPerspective}, la capa RGBA se proyecta inversamente sobre el cuadrilátero seguido en cámara y se mezcla por alfa, rematada por un marco esmeralda con escuadras y la etiqueta \texttt{AR NxN RESUELTO} (Figura~\ref{fig:modo_ar}).
+La función \texttt{render\_ar\_solution\_overlay} (\texttt{marupeke\_vision.py}) dibuja únicamente las celdas inicialmente vacías sobre un lienzo canónico de resolución $\max(600, 100N)$, empleando círculos azules para \texttt{O} y cruces rojas para \texttt{X} con halo blanco de contraste y un sombreado suave por celda, junto con las líneas refinadas de cuadrícula. Mediante \texttt{cv2.getPerspectiveTransform} y \texttt{cv2.warpPerspective}, la capa RGBA se proyecta inversamente ($\mathbf{x}_{\text{img}} \sim H^{-1}\mathbf{x}_{\text{can}}$) sobre el cuadrilátero seguido en cámara y se mezcla por alfa, rematada por un marco esmeralda con escuadras y la etiqueta \texttt{AR NxN RESUELTO} (Figura~\ref{fig:modo_ar}).
 
 \begin{figure}[H]
   \centering
@@ -23,7 +23,7 @@ La función \texttt{render\_ar\_solution\_overlay} (\texttt{marupeke\_vision.py}
   \label{fig:modo_ar}
 \end{figure}
 
-\subsection{Modo Tutor Paso a Paso (Pistas AR)}
+\subsubsection{Modo Tutor Paso a Paso (Pistas AR)}
 
 La función \texttt{render\_tutor\_step\_overlay} (\texttt{classical\_cv\_studio.py}) recorre secuencialmente \texttt{move\_order} permitiendo avanzar o retroceder paso a paso desde los botones o el teclado. En cada iteración muestra las celdas ya reveladas, dibuja un haz dorado conectando las tres casillas del triplete causal (\texttt{MoveExplanation.triplet}), encuadra en ámbar las dos pistas causantes y destaca la celda objetivo con el símbolo deducido (Figura~\ref{fig:modo_tutor}).
 
@@ -44,7 +44,7 @@ La función \texttt{render\_tutor\_step\_overlay} (\texttt{classical\_cv\_studio
   \label{fig:modo_tutor}
 \end{figure}
 
-\subsection{Modo Robot en Realidad Virtual (AR/VR)}
+\subsubsection{Modo Robot en Realidad Virtual (AR/VR)}
 
 El módulo \texttt{vr\_robot\_ar.py} (\texttt{VirtualRobotAREngine}) superpone un brazo robótico \textbf{Franka Panda} 3D sobre la imagen real de cámara resolviendo el tablero pieza a pieza:
 \begin{enumerate}
@@ -71,7 +71,7 @@ El módulo \texttt{vr\_robot\_ar.py} (\texttt{VirtualRobotAREngine}) superpone u
   \label{fig:modo_vr}
 \end{figure}
 
-\subsection{Simulador físico 3D en PyBullet}
+\subsubsection{Simulador físico 3D en PyBullet}
 
 El script \texttt{pick\_and\_place.py} ejecuta la simulación física completa con gravedad ($g = \SI{-9.81}{\meter\per\second\squared}$), suelo (\texttt{plane.urdf}) y el brazo Franka Panda a escala real sobre cuatro bandejas compartimentadas $N\times N$ de lado $\SI{0.216}{\meter}$: tablero central en $[0.34, 0.00]\,\text{m}$, caja de bloques negros en $[0.59, 0.00]\,\text{m}$, caja de círculos azules en $[0.44, 0.28]\,\text{m}$ y caja de cruces rojas en $[0.44, -0.28]\,\text{m}$.
 
@@ -94,7 +94,7 @@ Para soportar tableros hasta $10\times 10$ sin provocar fallos de memoria en \te
   \label{fig:pybullet}
 \end{figure}
 
-\subsection{Herramientas de análisis CV en vivo}
+\subsubsection{Herramientas de análisis CV en vivo}
 
 El módulo \texttt{classical\_cv\_studio.py} proporciona cuatro utilidades diagnósticas superponibles o en mosaico:
 \begin{itemize}

@@ -1,0 +1,59 @@
+\section{Equipo de Trabajo y Responsabilidades}
+
+\subsection{Composición definitiva del Grupo 6}
+
+El proyecto \textit{Marupeke Vision Studio} ha sido desarrollado por el \textbf{Grupo 6} de la asignatura \textit{Visión por Computador} del Máster Universitario en Automática y Robótica (MUAR) de la Universidad Politécnica de Madrid. La composición definitiva del equipo consta de cuatro integrantes, identificados en la documentación interna y en las actas de seguimiento mediante sus siglas:
+\begin{itemize}
+  \item \textbf{Eduardo Ugarte Álvarez (EUA)}
+  \item \textbf{Héctor Herrero Diaz (HHD)}
+  \item \textbf{Hugo Sevilla Martínez (HSM)}
+  \item \textbf{Hugo Troyani Seijas (HTS)}
+\end{itemize}
+
+Tal como se notificó en clase y quedó recogido en el Entregable 2, \textbf{Javier Briongos Martín (JBM)} causó baja en el programa de Máster tras la fase inicial del proyecto. Su última participación registrada corresponde al Acta de Reunión n.º~2 (17 de octubre de 2026); a partir del Acta n.º~3 (24 de octubre de 2026), el equipo operativo pasó a estar integrado exclusivamente por los cuatro miembros definitivos. En consecuencia, el presupuesto total de esfuerzo planificado se ajustó a $4 \times 57\,\text{h} = 228\,\text{h}$ máximas entre los cuatro integrantes activos.
+
+\subsection{Responsabilidades detalladas por integrante}
+
+La Tabla~\ref{tab:responsabilidades_equipo} recoge las responsabilidades verificables de cada miembro a partir de las actas oficiales del grupo (Actas n.º~2, 3 y 4 recogidas en el Anexo~6) y de la autoría registrada en el historial Git del repositorio. Aquellos paquetes de trabajo finales que no constan de manera explícita en dichas fuentes quedan señalados para su confirmación directa por parte del equipo.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Equipo definitivo del Grupo 6 y desglose de responsabilidades verificadas y pendientes de cierre.}
+  \label{tab:responsabilidades_equipo}
+  \begin{tabularx}{\textwidth}{@{}p{3.4cm}YY@{}}
+    \toprule
+    \textbf{Integrante (Siglas)} & \textbf{Responsabilidades verificadas en actas y repositorio} & \textbf{Paquetes de trabajo (EDP) y rol definitivo} \\
+    \midrule
+    \textbf{Eduardo Ugarte Álvarez (EUA)} &
+    Compilación y generación del conjunto de datos de prueba (Acta~2); refinamiento de la tabla de requisitos y diseño de métricas de validación (Acta~3); desarrollo y demostración del primer prototipo funcional de visión (umbral adaptativo, detección de contornos y homografía) y resumen de progreso (Acta~4); autoría e integración del código fuente en el repositorio Git (\texttt{marupeke-vision}). &
+    Prototipado e integración de visión/software (WP3--WP8 verificados en código y actas). \completar[Confirmar desglose definitivo de WPs liderados en la fase final] \\
+    \addlinespace
+    \textbf{Héctor Herrero Diaz (HHD)} &
+    Comparación técnica entre herramientas disponibles e investigación bibliográfica del estado del arte (Acta~2); preparación de la plantilla \LaTeX{} para la memoria técnica (Acta~2); integración de secciones \LaTeX{}, maquetación y revisión editorial de entregables (Acta~4). &
+    Estado del arte, documentación técnica y formato \LaTeX{} (WP2, WP9). \completar[Especificar WPs de implementación o validación asumidos en la fase final] \\
+    \addlinespace
+    \textbf{Hugo Sevilla Martínez (HSM)} &
+    Orientación del estado del arte hacia técnicas de visión clásica (Acta~2); liderazgo de las reuniones de diseño e implementación (Actas~3 y 4); selección formal del stack tecnológico Python 3.11+ y OpenCV (Acta~3); ajustes de preprocesado tras las primeras iteraciones experimentales (Acta~4). &
+    Dirección técnica de reuniones, selección de stack y preprocesado (WP2, WP3). \completar[Especificar WPs de implementación o validación asumidos en la fase final] \\
+    \addlinespace
+    \textbf{Hugo Troyani Seijas (HTS)} &
+    Liderazgo de reunión de revisión inicial (Acta~2) y secretario responsable de redacción de actas (Actas~2, 3 y 4); revisión de avance y control semanal de horas en ClickUp (Actas~2 y 4); definición de la metodología de procesamiento en seis etapas (Acta~3). &
+    Seguimiento de planificación, actas, ClickUp y definición metodológica (WP1, WP2). \completar[Especificar WPs de implementación o validación asumidos en la fase final] \\
+    \addlinespace
+    \textit{Javier Briongos Martín (JBM)} &
+    Participación inicial hasta el Acta~2 (17/10/2026); baja posterior en el Máster. &
+    \textit{Baja en el equipo antes de la fase de diseño detallado (WP1 inicial).} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Organización del trabajo en paralelo}
+
+Dado el límite máximo de esfuerzo de $57\,\text{h}$ por estudiante ($228\,\text{h}$ totales), el equipo organizó el desarrollo mediante cuatro pautas operativas definidas desde el Entregable 2:
+\begin{enumerate}
+  \item \textbf{Contratos de datos fijos entre módulos:} separación estricta de interfaces entre adquisición/rectificación, clasificación de celdas, resolutor combinatorio y visualización/robótica, permitiendo el desarrollo paralelo con matrices de prueba sintéticas.
+  \item \textbf{Control de versiones con flujo Git Flow:} repositorio privado en GitHub con ramas por tarea (\texttt{feature/<wp-id>-<task>}), rama de integración (\texttt{develop}) y rama estable (\texttt{main}).
+  \item \textbf{Ciclos cortos de prueba y ajuste:} validación temprana de cada módulo frente a casos adversos (sombras direccionales e inclinación pronunciada) antes de la integración completa.
+  \item \textbf{Trazabilidad de avance y dedicación:} registro de tareas y horas en ClickUp conforme a la EDP (Anexo~2 y Anexo~5) y registro formal de acuerdos en las actas de reunión (Anexo~6).
+\end{enumerate}

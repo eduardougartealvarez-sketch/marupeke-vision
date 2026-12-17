@@ -23,17 +23,20 @@
 \usepackage{tocloft}  % Para personalizar el índice
 \usepackage{titlesec} % Para ajustar los títulos de secciones
 
-% Paquetes de imágenes y gráficos
+% Paquetes de imágenes, tablas y gráficos
 \usepackage{graphicx} % Para insertar imágenes
 \usepackage{subcaption}
 \usepackage{caption}  % Para personalizar los captions de tablas y figuras
-\usepackage{tikz}     % Para gráficos y anotaciones
-\usetikzlibrary{calc} % Para cálculos geométricos en TikZ
+\usepackage{tikz}     % Para gráficos y diagramas
+\usetikzlibrary{calc, arrows.meta, positioning, shapes.geometric, fit}
 \usepackage{xcolor}
 \usepackage{multirow}
 \usepackage{float}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{eurosym}
 
 % Paquetes matemáticos y unidades
 \usepackage{amsmath}  % Para las fórmulas matemáticas avanzadas
@@ -47,6 +50,10 @@
 
 % Enlaces (al final del preámbulo)
 \usepackage[hidelinks]{hyperref}
+\hypersetup{
+    pdftitle={Entregable 3 - Grupo 6 - Marupeke Vision Studio},
+    pdfauthor={Grupo 6 - Visión por Computador, MUAR UPM}
+}
 
 % Rutas de búsqueda de figuras (autónomo con Imagenes/Logo_UPM.jpg + figuras del repo)
 \graphicspath{{./}{Imagenes/}{../memoria_overleaf/figuras/}{../samples/}{../}}
@@ -57,6 +64,14 @@
 \definecolor{commentgreen}{rgb}{0.0, 0.5, 0.0}
 \definecolor{upmdark}{HTML}{0F172A}
 \definecolor{upmblue}{HTML}{1D4ED8}
+
+% Macro para marcar huecos pendientes sin inventar datos
+\newcommand{\completar}[1][]{%
+  \textcolor{red!75!black}{\textbf{[COMPLETAR\if\relax\detokenize{#1}\relax\else: #1\fi]}}%
+}
+
+% Columna extensible alineada a la izquierda para tabularx
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % Configuración de listings
 \lstset{
@@ -80,8 +95,8 @@
 \sloppy
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{gray}Marupeke Vision Studio}
-\fancyhead[R]{\small\color{gray}Visión por Computador Clásica}
+\fancyhead[L]{\small\color{gray}Marupeke Vision Studio — Grupo 6 (MUAR, UPM)}
+\fancyhead[R]{\small\color{gray}Visión por Computador · Entregable 3}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
@@ -92,6 +107,10 @@
     labelfont=bf
 }
 
-% Cambio de nombre del índice
-\renewcommand{\contentsname}{Índice}
-\addto\captionsspanish{\renewcommand{\contentsname}{Índice}}
+% Nombres en español para índices y referencias
+\addto\captionsspanish{%
+  \renewcommand{\contentsname}{Índice}%
+  \renewcommand{\listfigurename}{Índice de figuras}%
+  \renewcommand{\listtablename}{Índice de tablas}%
+  \renewcommand{\refname}{Referencias}%
+}

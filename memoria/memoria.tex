@@ -1,5 +1,5 @@
-% Compilación autónoma (dos pasadas para resolver el Índice y las referencias cruzadas):
-%   cd memoria && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
+% Compilación autónoma (tres pasadas para resolver índices, referencias cruzadas y bibliografía):
+%   cd memoria && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
 \input{config}
 
 \begin{document}
@@ -11,20 +11,33 @@
 
 \include{section/portada}
 
-% Índice
+% Índices
 \newpage
 \tableofcontents
 \newpage
+\listoffigures
+\listoftables
+\newpage
 
+% Cuerpo principal
 \input{section/resumen}
+\input{section/equipo}
 \input{section/intro}
-\input{section/arquitectura}
-\input{section/vision_clasica}
-\input{section/resolutor}
-\input{section/modos_interactivos}
-\input{section/interfaz}
+\input{section/estado_arte}
+\input{section/requisitos_especificaciones}
+\input{section/herramientas}
+\input{section/metodologia}
 \input{section/resultados}
 \input{section/conclusiones}
 \input{section/bibliografia}
+
+% Anexos
+\clearpage
+\input{section/anexo1_ods}
+\input{section/anexo2_edp}
+\input{section/anexo3_contingencias}
+\input{section/anexo4_colaborativas}
+\input{section/anexo5_gastos_horas}
+\input{section/anexo6_actas}
 
 \end{document}
