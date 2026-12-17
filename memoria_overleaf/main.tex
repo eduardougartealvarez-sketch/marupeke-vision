@@ -1,0 +1,486 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.3cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% Paleta corporativa del documento
+\definecolor{PrimaryDark}{HTML}{0F172A}
+\definecolor{AccentEmerald}{HTML}{059669}
+\definecolor{AccentViolet}{HTML}{7C3AED}
+\definecolor{AccentBlue}{HTML}{2563EB}
+\definecolor{AccentAmber}{HTML}{D97706}
+\definecolor{MutedGray}{HTML}{475569}
+\definecolor{LightTint}{HTML}{F1F5F9}
+
+\graphicspath{{figuras/}}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=PrimaryDark},
+  margin=6pt
+}
+
+\titleformat{\section}
+  {\Large\bfseries\color{PrimaryDark}}
+  {\thesection.}{0.6em}{}
+  [\vspace{2pt}{\color{AccentBlue}\titlerule[0.8pt]}]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{PrimaryDark}}
+  {\thesubsection}{0.5em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{MutedGray}Marupeke Vision Studio}
+\fancyhead[R]{\small\color{MutedGray}Visión Clásica, AR, Robot VR y PyBullet}
+\fancyfoot[C]{\small\color{MutedGray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% =========================================================
+% PORTADA
+% =========================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.6cm}
+{\small\bfseries\color{AccentBlue}VISIÓN POR COMPUTADOR Y ROBÓTICA APLICADA\par}
+\vspace{0.35cm}
+{\Huge\bfseries\color{PrimaryDark}Marupeke Vision Studio\par}
+\vspace{0.35cm}
+{\Large\color{MutedGray}Detección Automática, Realidad Aumentada, Tutor Lógico,\\
+Robot en Realidad Virtual y Simulación Física mediante Visión Clásica\par}
+\vspace{0.5cm}
+\rule{0.75\textwidth}{1.2pt}
+\vspace{0.6cm}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{12_gui_robot_vr.png}
+  \caption*{Ejecución en tiempo real sobre un tablero $6\times 6$ capturado por la cámara del portátil en modo \textit{Robot en Realidad Virtual}.}
+\end{figure}
+
+\vfill
+\begin{tabular}{rl}
+  \textbf{Entorno técnico:} & Python 3.10, OpenCV, NumPy, Tkinter, PyBullet (Franka Panda) \\
+  \textbf{Enfoque visual:} & 100\% Visión por Computador Clásica (sin modelos neuronales) \\
+  \textbf{Capacidades:} & Autodetección $6\times 6$--$10\times 10$, AR, Tutor AR, Robot VR e Inspector CV \\
+  \textbf{Fecha:} & 3 de diciembre de 2026 \\
+\end{tabular}
+\vspace*{0.4cm}
+\end{titlepage}
+
+% =========================================================
+% RESUMEN E ÍNDICES
+% =========================================================
+\begin{abstract}
+Esta memoria documenta la arquitectura, los fundamentos matemáticos de visión por computador clásica, el algoritmo resolutor y las capacidades interactivas de \textbf{Marupeke Vision Studio}, una aplicación de escritorio capaz de detectar tableros Marupeke de dimensiones $6\times 6$ a $10\times 10$ en tiempo real mediante la cámara del portátil o desde archivo de imagen. El sistema prescinde por completo de redes neuronales o aprendizaje automático externo, apoyándose exclusivamente en técnicas clásicas: segmentación multitécnica, estimación espectral de cuadrícula por perfiles 1D, rectificación homográfica, normalización de iluminación 2D por mínimos cuadrados iterativos (IRLS), clasificación geométrica invariante a escala, flujo óptico Lucas-Kanade con RANSAC y estimación de pose 3D mediante \textit{Perspective-n-Point} (\texttt{solvePnPGeneric}). Además de ofrecer superposición de solución en Realidad Aumentada (AR), un modo Tutor paso a paso con explicaciones lógicas y un simulador físico completo con el brazo Franka Panda en PyBullet, el sistema incorpora un modo de \textbf{Robot en Realidad Virtual (AR/VR)} que compone al robot 3D resolviendo el tablero directamente sobre el vídeo real, junto con un \textbf{Inspector CV 2$\times$2}, telemetría óptica y detector visual de errores 3-en-raya. Todos los resultados experimentales presentados en este documento han sido obtenidos directamente sobre una captura real de cámara realizada durante la validación del sistema.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\newpage
+
+% =========================================================
+% 1. INTRODUCCIÓN Y OBJETIVOS
+% =========================================================
+\section{Introducción y Objetivos}
+
+El \textit{Marupeke} es un rompecabezas lógico sobre una cuadrícula cuadrada de tamaño $N \times N$ cuyas celdas contienen bloques negros sólidos (\texttt{\#}), pistas iniciales en forma de círculo (\texttt{O}) o cruz (\texttt{X}) y celdas vacías (\texttt{.}). El objetivo consiste en rellenar todas las celdas vacías con \texttt{O} o \texttt{X} cumpliendo la restricción fundamental de que \textbf{no pueden aparecer tres símbolos iguales consecutivos} (\texttt{O-O-O} o \texttt{X-X-X}) ni en horizontal, ni en vertical, ni en ninguna de las dos diagonales. Los bloques negros rompen cualquier adyacencia y no computan como símbolo.
+
+El presente proyecto persigue construir una herramienta integral de visión por computador clásica y robótica que cubra de extremo a extremo la lectura física de un tablero real frente a una cámara y su resolución interactiva:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Visión 100\% clásica y autodetección de tamaño ($6\times 6$--$10\times 10$):} eliminar cualquier selector manual de dimensiones; el sistema determina automáticamente el cuadrilátero del tablero y su orden $N$ a partir de la estructura periódica de sus líneas.
+  \item \textbf{Cero falsos positivos y renderizado estricto:} cuando no hay ningún tablero Marupeke válido en escena (fondos lisos, ropa, escritorio o cuadrículas vacías sin pistas), la aplicación deja el vídeo completamente limpio sin dibujar contornos ni superposiciones fantasma.
+  \item \textbf{Cuatro modos de resolución interactivos:} Realidad Aumentada clásica (AR), Tutor paso a paso con justificación lógica, Robot en Realidad Virtual (AR/VR) superpuesto en el propio frame de cámara y simulador robótico físico en PyBullet con el brazo Franka Panda.
+  \item \textbf{Herramientas de análisis óptico en vivo:} Inspector CV 2$\times$2 en tiempo real, proyección de ejes 3D con vectores de flujo óptico, detector visual de infracciones 3-en-raya, telemetría de enfoque/luz/inclinación e interfaz gráfica moderna de escritorio.
+\end{enumerate}
+
+% =========================================================
+% 2. ARQUITECTURA MODULAR Y CONCURRENCIA
+% =========================================================
+\section{Arquitectura Modular y Concurrencia}
+
+El software se organiza en seis módulos Python desacoplados con responsabilidades bien definidas, resumidos en la Tabla~\ref{tab:modulos}.
+
+\begin{table}[H]
+  \centering
+  \caption{Módulos principales del sistema y su responsabilidad técnica.}
+  \label{tab:modulos}
+  \begin{tabular}{@{}p{4.1cm}p{10.8cm}@{}}
+    \toprule
+    \textbf{Módulo} & \textbf{Responsabilidad principal} \\
+    \midrule
+    \texttt{marupeke\_vision.py} & Segmentación de candidatos cuadriláteros, estimación automática de $N$, rectificación por homografía, normalización de iluminación 2D, clasificación geométrica de celdas y renderizado AR. \\
+    \texttt{marupeke\_solver.py} & Validación de reglas, propagación de restricciones en tripletes, búsqueda \textit{backtracking} con verificación de unicidad y generador de explicaciones lógicas (\texttt{explain\_move}). \\
+    \texttt{classical\_cv\_studio.py} & Telemetría óptica (Laplaciano, uniformidad 2D, ángulo PnP), tríada 3D + flujo óptico, detector de errores 3-en-raya, Tutor paso a paso e Inspector CV 2$\times$2. \\
+    \texttt{vr\_robot\_ar.py} & Estimación de pose 3D (\texttt{solvePnPGeneric}), sincronización de cámara OpenGL, escena PyBullet headless sin suelo, cinemática inversa en 7 fases y composición alpha por máscara de segmentación. \\
+    \texttt{pick\_and\_place.py} & Simulación física completa en PyBullet con el brazo Franka Panda, generación de minicajas $N\times N$ por lotes y verificación milimétrica de colocación. \\
+    \texttt{marupeke\_camera\_app.py} & Controlador concurrente \texttt{BoardTrackerController} e interfaz gráfica Tkinter (\textit{Marupeke Vision Studio}) con captura, visión y UI desacopladas por hilos. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Diseño multihilo y sincronización}
+Para mantener fluidez de 30\,FPS en la interfaz gráfica sin sufrir bloqueos por el cálculo de visión o el renderizado 3D, \texttt{MarupekeCameraApp} y \texttt{VirtualRobotAREngine} operan sobre cuatro hilos coordinados mediante \textit{locks}:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Hilo de captura:} lee continuamente frames desde \texttt{cv2.VideoCapture} (o mantiene la imagen estática cargada) actualizando el último frame disponible.
+  \item \textbf{Hilo de visión clásica:} ejecuta la detección automática o el seguimiento híbrido en \texttt{BoardTrackerController.process\_worker\_frame}, la estabilización temporal por votación mayoritaria en ventana deslizante y el resolutor cacheado.
+  \item \textbf{Hilo dedicado de PyBullet VR:} dentro de \texttt{VirtualRobotAREngine}, todas las llamadas al cliente headless \texttt{p.DIRECT} se ejecutan en un único hilo propietario, evitando condiciones de carrera de OpenGL/Bullet y actualizando una capa RGBA lista para mezclar.
+  \item \textbf{Hilo principal Tkinter:} ejecuta el bucle de refresco cada 30\,ms, compone la capa activa sobre el frame en $<2$\,ms y actualiza la vista previa 2D, la telemetría y los controles contextuales.
+\end{itemize}
+
+% =========================================================
+% 3. PIPELINE DE VISIÓN POR COMPUTADOR CLÁSICA
+% =========================================================
+\section{Pipeline de Visión por Computador Clásica}
+
+La Figura~\ref{fig:cam_y_scan} muestra la entrada real capturada directamente desde la cámara del portátil frente a una tableta inclinada que exhibe un tablero Marupeke $6\times 6$, junto con la detección automática resultante.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{01_camara_original.png}
+    \caption{Frame original de la cámara ($640\times 480$).}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{02_deteccion_escaneo.png}
+    \caption{Detección automática $6\times 6$ con marco AR.}
+  \end{subfigure}
+  \caption{Captura en directo desde la webcam del portátil: entrada cruda (izquierda) y localización automática del tablero sin selección manual de tamaño (derecha).}
+  \label{fig:cam_y_scan}
+\end{figure}
+
+\subsection{Segmentación multitécnica de candidatos cuadriláteros}
+En \texttt{\_extract\_quad\_candidates} (\texttt{marupeke\_vision.py}), la imagen se bordea con margen blanco para recuperar tableros cercanos al límite del encuadre, se suaviza con filtro Gaussiano $5\times 5$ y se procesa mediante tres máscaras complementarias:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Umbral adaptativo Gaussiano invertido:} robusto frente a sombras o gradientes de luz sobre papel y pantallas.
+  \item \textbf{Detector de bordes Canny dilatado:} captura contornos suaves o tableros de trazos finos/coloreados.
+  \item \textbf{Umbral global de Otsu invertido:} segmentación rápida de alto contraste.
+\end{enumerate}
+De los mayores contornos de cada máscara se extraen aproximaciones poligonales mediante \texttt{cv2.approxPolyDP} buscando cuadriláteros convexos válidos (\texttt{\_is\_valid\_quad}), filtrando relaciones de aspecto extremas y deduplicando candidatos cercanos.
+
+\subsection{Detección automática de cuadrícula \texorpdfstring{$N\times N$}{NxN} y filtro anti falsos positivos}
+Cada cuadrilátero candidato se rectifica a $360\times 360$ (o $400\times 400$ si evalúa $9\times 9$ o $10\times 10$) y se evalúa su estructura periódica de líneas mediante \texttt{\_compute\_line\_profiles\_with\_strength}. Un operador morfológico \textit{black-hat} estrecho (kernel $1\times k$ para líneas horizontales y $k\times 1$ para verticales) se combina con el valor absoluto del gradiente direccional Sobel:
+\begin{equation}
+  R_h = \text{BlackHat}_{(1,k)}(I) + 0.55\,|S_y(I)|, \qquad
+  R_v = \text{BlackHat}_{(k,1)}(I) + 0.55\,|S_x(I)|.
+\end{equation}
+Esta combinación resalta las líneas finas de la cuadrícula sin saturar el interior sólido de los bloques negros \texttt{\#}. Al promediar por filas y columnas se obtienen los perfiles 1D normalizados $p_h(y)$ y $p_v(x)$. Para cada candidato $N \in \{6, 7, 8, 9, 10\}$ se calcula la puntuación:
+\begin{equation}
+  \text{score}(N) = \mu_{\text{picos}}(N) + 0.45 \min_{\text{picos}}(N) - 1.45\,\mu_{\text{centros}}(N),
+\end{equation}
+donde $\mu_{\text{picos}}$ evalúa la presencia de líneas esperadas en $k\cdot L/N$ ($k=1\dots N-1$) y $\mu_{\text{centros}}$ penaliza activaciones en los centros de celda $(k+0.5)\cdot L/N$, evitando confusiones entre sub-armónicos (por ejemplo, $6\times 6$ frente a $3\times 3$ o $10\times 10$).
+
+Para eliminar falsos positivos en escenas sin tablero, \texttt{detect\_board\_quad\_fast} y \texttt{extract\_board\_from\_frame} aplican cinco barreras consecutivas:
+\begin{itemize}[leftmargin=1.5em]
+  \item Desviación típica mínima de intensidad ($\sigma \ge 14.0$) en el recorte rectificado.
+  \item Contraste bruto mínimo antes de normalizar ($\ge 11.0$) en ambos ejes.
+  \item Fracción mínima de picos interiores significativos ($\text{peak\_ratio} \ge 0.72$ en cada eje).
+  \item Puntuación global $\text{avg\_score} \ge 0.66$ y eje mínimo $\ge 0.66 \times 0.76$.
+  \item Validación semántica del tablero leído: exige al menos $2$ pistas reales (\texttt{\#}, \texttt{O}, \texttt{X}) y menos del $62\%$ de bloques sólidos, descartando cuadrículas vacías o superficies oscuras.
+\end{itemize}
+
+\subsection{Homografía, normalización 2D de iluminación y clasificación de celdas}
+Una vez fijado $N$, el tablero se rectifica a alta resolución ($\max(600, 100N)$ píxeles) y se refinan localmente las $N+1$ líneas horizontales y verticales (\texttt{\_refine\_grid\_lines}). A continuación, \texttt{\_normalize\_illumination} ajusta por mínimos cuadrados iterativos (IRLS) una superficie polinomial cuadrática $S(x,y) = c_0 + c_1 x + c_2 y + c_3 x^2 + c_4 xy + c_5 y^2$ únicamente sobre el percentil 85 de las celdas claras (excluyendo automáticamente los bloques negros \texttt{\#}) y reescala cada canal BGR mediante $I_{\text{norm}} = I \cdot (250 / S(x,y))$, eliminando sombras diagonales y viñeteado.
+
+Cada celda normalizada pasa por \texttt{classify\_cell}:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Bloque sólido (\texttt{\#}):} detectado por fracción de píxeles oscuros en la región interior y esquinas, o por cuadrado sólido centrado de baja saturación HSV.
+  \item \textbf{Celda vacía (\texttt{.}):} descartada por bajo contraste local ($p_{90} - p_5 < 32$) o baja proporción de tinta limpia ($< 1.5\%$).
+  \item \textbf{Círculo (\texttt{O}) vs. Cruz (\texttt{X}):} tras centrar la máscara en un lienzo $64\times 64$, se combinan cinco evidencias geométricas: densidad radial (centro frente a anillo exterior), presencia de agujero interno mediante jerarquía de contornos \texttt{RETR\_CCOMP}, solidez y circularidad de la silueta rellena, razón de energía angular en ejes cardinales frente a diagonales y similitud coseno máxima frente a plantillas canónicas de \texttt{O} y \texttt{X}.
+\end{enumerate}
+
+La Figura~\ref{fig:pipeline_debug} muestra la salida diagnóstica del pipeline sobre la captura en directo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{04_pipeline_debug.png}
+  \caption{Visualización diagnóstica de tres paneles sobre la captura real en vivo: (1) contorno cuadrilátero detectado, (2) tablero rectificado con normalización e identificación de símbolos y (3) solución calculada.}
+  \label{fig:pipeline_debug}
+\end{figure}
+
+\subsection{Estabilización temporal y seguimiento híbrido (Lucas-Kanade + RANSAC)}
+En vídeo continuo, un historial deslizante de hasta 5 lecturas realiza votación mayoritaria celda a celda para estabilizar posibles parpadeos de iluminación. Cuando el usuario activa cualquiera de los modos interactivos (\textit{AR}, \textit{Tutor} o \textit{Robot VR}), el sistema alterna entre redetección rápida de cuadrícula y seguimiento por flujo óptico piramidal Lucas-Kanade (\texttt{cv2.calcOpticalFlowPyrLK}) sobre puntos característicos Shi-Tomasi (\texttt{cv2.goodFeaturesToTrack}) con estimación de homografía robusta por RANSAC. Para impedir que el flujo óptico quede adherido al fondo cuando el usuario retira el tablero, cada cuadrilátero seguido se valida con \texttt{verify\_board\_quad\_present}; tras 3 frames ausentes, toda superposición desaparece al instante.
+
+% =========================================================
+% 4. RESOLUTOR LÓGICO Y EXPLICADOR DE DEDUCCIONES
+% =========================================================
+\section{Resolutor Lógico y Explicador de Deducciones}
+
+El módulo \texttt{marupeke\_solver.py} modela el puzzle sobre todos los tripletes consecutivos $(p_0, p_1, p_2)$ en las 4 direcciones (horizontal, vertical y ambas diagonales):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Validación inicial (\texttt{validate\_board}):} comprueba la integridad de símbolos y detecta cualquier infracción previa de tres \texttt{O} o tres \texttt{X} consecutivos.
+  \item \textbf{Propagación de restricciones (\texttt{\_propagate}):} mediante una cola FIFO de tripletes modificados, si un triplete sin bloques contiene dos símbolos iguales y un hueco, deduce obligatoriamente el símbolo opuesto en el hueco y propaga el cambio a los tripletes vecinos; si detecta tres iguales, aborta la rama.
+  \item \textbf{Búsqueda \textit{backtracking} guiada:} si la deducción directa no basta, \texttt{\_select\_branch\_cell} selecciona la celda vacía con mayor participación en tripletes activos y vecinos ya asignados, buscando hasta $2$ soluciones para certificar si la solución es única.
+  \item \textbf{Explicador lógico (\texttt{explain\_move} y \texttt{build\_move\_explanations}):} reconstruye la secuencia \texttt{move\_order} paso a paso generando un objeto \texttt{MoveExplanation} con la razón legible (por ejemplo, \textit{``Evita 3 'O' en columna $\rightarrow$ 'X' en (3, 1)''}) y las coordenadas exactas del triplete causante para su representación visual en el modo Tutor.
+\end{itemize}
+
+% =========================================================
+% 5. FUNCIONALIDADES INTERACTIVAS Y HERRAMIENTAS DE VISIÓN CLÁSICA
+% =========================================================
+\section{Funcionalidades Interactivas y Herramientas de Visión Clásica}
+
+\subsection{Modo Realidad Aumentada (AR)}
+En \texttt{render\_ar\_solution\_overlay}, los símbolos deducidos para las celdas vacías (círculos azules y cruces rojas con halo blanco de contraste y sombreado suave) se dibujan en el espacio canónico rectificado y se proyectan mediante transformación perspectiva inversa sobre el cuadrilátero seguido en cámara, manteniendo coherencia angular incluso con $59^\circ$ de inclinación respecto a la cámara, como ilustra la Figura~\ref{fig:modo_ar}.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{05_modo_ar.png}
+    \caption{Superposición AR en perspectiva.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{10_gui_ar.png}
+    \caption{Interfaz completa con modo AR activo.}
+  \end{subfigure}
+  \caption{Modo Realidad Aumentada: proyección de la solución completa sobre el tablero real de la tableta y estado en la interfaz.}
+  \label{fig:modo_ar}
+\end{figure}
+
+\subsection{Modo Tutor Paso a Paso (Pistas AR)}
+El modo Tutor (\texttt{render\_tutor\_step\_overlay} en \texttt{classical\_cv\_studio.py}) convierte el resolutor en un asistente didáctico interactivo. El usuario puede avanzar o retroceder paso a paso (\texttt{< Ant}, \texttt{Sig >} o teclas de flecha/espacio). En cada paso, el sistema muestra en la franja contextual la explicación lógica de la jugada y dibuja en perspectiva un haz dorado conectando las tres celdas del triplete implicado, rodeando en ámbar las dos pistas causantes y destacando la celda objetivo con el símbolo deducido (Figura~\ref{fig:modo_tutor}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{06_modo_tutor.png}
+    \caption{Triplete causal resaltado en perspectiva.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{11_gui_tutor.png}
+    \caption{Interfaz con barra explicativa del Tutor.}
+  \end{subfigure}
+  \caption{Modo Tutor Paso a Paso: en el Paso 1/25, el sistema resalta el triplete vertical que evita tres \texttt{'O'} consecutivos en la columna 1 y deduce \texttt{'X'} en la celda $(3,1)$.}
+  \label{fig:modo_tutor}
+\end{figure}
+
+\subsection{Modo Robot en Realidad Virtual (AR/VR)}
+Una de las aportaciones centrales del proyecto es el módulo \texttt{vr\_robot\_ar.py} (\texttt{VirtualRobotAREngine}), que sitúa un brazo robótico \textbf{Franka Panda 3D} directamente sobre la imagen real de cámara resolviendo el tablero en tiempo real:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Estimación de pose 3D (\texttt{estimate\_board\_pose}):} modelando el tablero como un cuadrado de lado $0.26$\,m sobre el plano $Z=0$ y construyendo una matriz intrínseca \textit{pinhole} $K$ con $f = 0.90\max(W,H)$, se resuelve la transformación $(R, \mathbf{t})$ mediante \texttt{cv2.solvePnPGeneric} con el método \texttt{SOLVEPNP\_IPPE\_SQUARE}, filtrando soluciones físicamente consistentes ($t_z > 0.05$\,m y cámara por encima del plano $Z_{\text{cam}} > 0.02$\,m) y aplicando suavizado exponencial temporal.
+  \item \textbf{Sincronización de cámara OpenCV $\rightarrow$ OpenGL:} los ejes de cámara de OpenCV ($+X$ derecha, $+Y$ abajo, $+Z$ al frente) se transforman al convenio OpenGL de PyBullet ($+X$ derecha, $+Y$ arriba, $-Z$ al frente) premultiplicando por $\text{diag}(1, -1, -1, 1)$ y transponiendo a orden \textit{column-major}, junto con la matriz de proyección perspectiva calibrada con $(f_x, f_y, c_x, c_y)$.
+  \item \textbf{Escena PyBullet headless sin suelo:} en un hilo dedicado con \texttt{p.DIRECT} se carga \texttt{franka\_panda/panda.urdf} (escala $0.42$ en $[0.0, 0.175, 0.0]$), dos dispensadores laterales para piezas \texttt{'O'} (azul-blanco) y \texttt{'X'} (rojo) y se omite deliberadamente \texttt{plane.urdf} para que el fondo tenga identificador de segmentación negativo.
+  \item \textbf{Animación cinemática en 7 fases y composición:} cada movimiento de \texttt{move\_order} interpola suavemente con \textit{smoothstep} aproximación, descenso, cierre de pinza, arco parabólico hacia la celda destino, suelta y retirada mediante \texttt{p.calculateInverseKinematics}. La imagen renderizada con \texttt{ER\_TINY\_RENDERER} y \texttt{ER\_SEGMENTATION\_MASK\_OBJECT\_AND\_LINKINDEX} genera una máscara booleana suavizada ($\text{seg} \ge 0$) que compone al robot y las piezas 3D sobre el frame real respetando oclusiones, mientras una insignia superior muestra el progreso \texttt{ROBOT VR NxN | k/M} (Figura~\ref{fig:modo_vr}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{07_modo_robot_vr.png}
+    \caption{Franka Panda 3D manipulando pieza sobre el tablero.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{12_gui_robot_vr.png}
+    \caption{Interfaz con barra de progreso violeta activa.}
+  \end{subfigure}
+  \caption{Modo Robot en Realidad Virtual: el robot virtual recoge piezas de los dispensadores laterales y las coloca en perspectiva sobre las celdas de la pantalla capturada por la cámara.}
+  \label{fig:modo_vr}
+\end{figure}
+
+\subsection{Simulador Robótico 3D Completo en PyBullet}
+El módulo \texttt{pick\_and\_place.py} exporta la solución detectada a JSON y ejecuta la simulación física completa con gravedad, fricción, restricciones dinámicas de agarre (\texttt{p.createConstraint}) y cuatro bandejas físicas compartimentadas $N\times N$ (tablero central y cajas de cuadrados negros, círculos azules y cruces rojas). La Figura~\ref{fig:pybullet} muestra el resultado físico verificado sobre el tablero capturado de la cámara.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{08_simulador_pybullet.png}
+  \caption{Resultado final de la simulación física en PyBullet sobre el tablero $6\times 6$ detectado en directo desde la cámara ($36/36$ celdas colocadas, error máximo de $1.39$\,mm).}
+  \label{fig:pybullet}
+\end{figure}
+
+\subsection{Inspector CV \texorpdfstring{2$\times$2}{2x2}, Ejes 3D, Detector de Errores y Telemetría}
+El módulo \texttt{classical\_cv\_studio.py} incorpora cuatro utilidades adicionales activables en vivo:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Inspector CV 2$\times$2 (\texttt{render\_cv\_inspector\_mosaic}):} divide el viewport en cuatro cuadrantes en tiempo real ($17.0$\,ms/frame en pruebas): (1) pose 3D y flujo óptico, (2) segmentación Canny + umbral adaptativo, (3) tablero rectificado con normalización 2D y gráficos de perfiles 1D, y (4) mapa de calor de confianza por celda con métricas ópticas (Figura~\ref{fig:inspector}).
+  \item \textbf{Tríada de ejes 3D y flujo óptico (\texttt{draw\_3d\_axes\_and\_flow}):} proyecta los ejes \texttt{X} (rojo), \texttt{Y} (verde) y \texttt{Z} (cian) en el centro del tablero junto a los puntos Shi-Tomasi y vectores Lucas-Kanade (Figura~\ref{fig:ejes_y_errores}a).
+  \item \textbf{Detector visual de infracciones 3-en-raya (\texttt{draw\_violation\_overlay}):} si un tablero leído contiene tres símbolos iguales consecutivos, los enlaza con un marcador rojo translúcido y etiqueta de aviso (Figura~\ref{fig:ejes_y_errores}b).
+  \item \textbf{Telemetría óptica y captura instantánea:} calcula la varianza Laplaciana para clasificar el enfoque (\textit{Nítido}/\textit{Aceptable}/\textit{Borroso}), la uniformidad de iluminación 2D, el ángulo 3D (\textit{tilt}) respecto a la cámara y permite guardar capturas PNG en \texttt{captures/}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{03_inspector_cv_2x2.png}
+    \caption{Mosaico 2$\times$2 de visión clásica.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{13_gui_inspector.png}
+    \caption{Inspector CV integrado en la interfaz.}
+  \end{subfigure}
+  \caption{Inspector CV 2$\times$2 en funcionamiento sobre la captura real de cámara, mostrando los picos periódicos exactos de los perfiles 1D y una confianza geométrica media del $99\%$.}
+  \label{fig:inspector}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{02b_deteccion_ejes3d.png}
+    \caption{Ejes 3D (PnP) y esquinas Shi-Tomasi en vivo.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{09_detector_errores_3enraya.png}
+    \caption{Resaltado automático de infracción \texttt{O-O-O}.}
+  \end{subfigure}
+  \caption{Herramientas visuales complementarias: proyección de ejes 3D sobre la tableta real (izquierda) y detección en perspectiva de errores 3-en-raya (derecha).}
+  \label{fig:ejes_y_errores}
+\end{figure}
+
+% =========================================================
+% 6. INTERFAZ GRÁFICA (MARUPEKE VISION STUDIO)
+% =========================================================
+\section{Interfaz Gráfica (\textit{Marupeke Vision Studio})}
+
+La interfaz en \texttt{marupeke\_camera\_app.py} emplea una estética oscura moderna (\textit{Slate-Dark Studio}) construida íntegramente en Tkinter sin dependencias externas adicionales:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Cabecera (\textit{Header}):} logotipo vectorial 2$\times$2, pastilla dinámica de telemetría óptica, indicador de detección automática (\texttt{AUTO $\bullet$ NxN}, habiéndose suprimido todo desplegable manual de tamaño) y píldora de estado con indicador cromático.
+  \item \textbf{Viewport reactivo y barras inferiores:} marco con borde de color acorde al modo activo, franja contextual dedicada (controles del Tutor o barra de progreso del Robot VR) y barra inferior de telemetría con botones de activación rápida para \textit{Inspector CV}, \textit{Ejes 3D} y \textit{Capturar}.
+  \item \textbf{Componentes personalizados:} botones redondeados vectoriales \texttt{ModernButton} con animación de \textit{hover}, iconos geométricos dibujados en \texttt{Canvas} (evitando problemas de renderizado de glifos en X11) y etiqueta \texttt{ACTIVO}, además del control segmentado \texttt{SpeedSelector} ($1.0\times$ / $2.0\times$ / $4.0\times$) que ajusta la velocidad del Robot VR en tiempo real.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Atajos de teclado disponibles en la aplicación.}
+  \label{tab:atajos}
+  \begin{tabular}{@{}cl@{}}
+    \toprule
+    \textbf{Tecla} & \textbf{Acción} \\
+    \midrule
+    \texttt{a} & Activar modo Solución en Realidad Aumentada (AR) \\
+    \texttt{t} & Activar modo Tutor Paso a Paso (Pistas AR) \\
+    \texttt{v} & Activar modo Robot en Realidad Virtual (AR/VR) \\
+    \texttt{i} & Alternar mosaico Inspector CV 2$\times$2 \\
+    \texttt{e} & Alternar superposición de Ejes 3D (PnP) y Flujo Óptico \\
+    \texttt{c} & Guardar captura PNG de la vista actual en \texttt{captures/} \\
+    \texttt{r} & Limpiar estado y reiniciar escaneo \\
+    \texttt{Flecha Der. / Espacio} & Avanzar al siguiente paso en modo Tutor AR \\
+    \texttt{Flecha Izq.} & Retroceder al paso anterior en modo Tutor AR \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =========================================================
+% 7. RESULTADOS EXPERIMENTALES CON LA CÁMARA EN DIRECTO
+% =========================================================
+\section{Resultados Experimentales con la Cámara en Directo}
+
+Durante la sesión de captura en directo con \texttt{/dev/video0}, el sistema detectó, leyó y resolvió automáticamente el tablero Marupeke mostrado ante la cámara sin ninguna intervención manual. La Tabla~\ref{tab:metricas_vivo} recoge los parámetros medidos en dicha ejecución, y la Tabla~\ref{tab:tablero_vivo} compara la matriz reconocida con la solución única generada.
+
+\begin{table}[H]
+  \centering
+  \caption{Métricas reales medidas en directo sobre el tablero capturado por la cámara.}
+  \label{tab:metricas_vivo}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Métrica / Parámetro} & \textbf{Valor observado en directo} \\
+    \midrule
+    Resolución de cámara & $640 \times 480$\,px \\
+    Tamaño detectado automáticamente & $6 \times 6$ (\texttt{grid\_score} $= 0.925$) \\
+    Composición del tablero leído & $3$ bloques (\texttt{\#}), $8$ pistas (\texttt{O}/\texttt{X}), $25$ celdas vacías \\
+    Solución encontrada & Válida y única ($25$ movimientos deducidos) \\
+    Tiempo medio de detección y lectura & $45.7$\,ms por frame \\
+    Nitidez (varianza Laplaciana) & $57.5$ (\textit{Aceptable}) \\
+    Uniformidad de iluminación 2D & $0.916$ (\textit{Uniforme}) \\
+    Ángulo de inclinación 3D (\texttt{solvePnP}) & $59.0^\circ$ \\
+    Confianza geométrica media & $98.6\%$ \\
+    Precisión física en PyBullet & $36/36$ celdas colocadas, error máx. $= 1.39$\,mm \\
+    Primera deducción del Tutor AR & \textit{``Evita 3 'O' en columna $\rightarrow$ 'X' en (3, 1)''} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Tablero $6\times 6$ reconocido desde la cámara en directo (izquierda) y solución única obtenida (derecha).}
+  \label{tab:tablero_vivo}
+  \begin{tabular}{cc}
+    \textbf{Tablero inicial reconocido} & \textbf{Solución única calculada} \\[4pt]
+    $\begin{array}{|c|c|c|c|c|c|}
+      \hline
+      \cdot & \cdot & \mathbf{X} & \cdot & \cdot & \mathbf{X} \\ \hline
+      \mathbf{O} & \cdot & \cdot & \mathbf{O} & \cdot & \blacksquare \\ \hline
+      \cdot & \cdot & \cdot & \blacksquare & \cdot & \cdot \\ \hline
+      \mathbf{O} & \cdot & \cdot & \cdot & \cdot & \mathbf{O} \\ \hline
+      \mathbf{X} & \cdot & \blacksquare & \cdot & \cdot & \cdot \\ \hline
+      \cdot & \cdot & \cdot & \cdot & \mathbf{X} & \cdot \\ \hline
+    \end{array}$
+    &
+    $\begin{array}{|c|c|c|c|c|c|}
+      \hline
+      X & O & \mathbf{X} & O & X & \mathbf{X} \\ \hline
+      \mathbf{O} & O & X & \mathbf{O} & O & \blacksquare \\ \hline
+      X & X & O & \blacksquare & X & X \\ \hline
+      \mathbf{O} & X & O & X & O & \mathbf{O} \\ \hline
+      \mathbf{X} & O & \blacksquare & O & X & X \\ \hline
+      X & O & X & O & \mathbf{X} & O \\ \hline
+    \end{array}$
+  \end{tabular}
+\end{table}
+
+Adicionalmente, se ejecutó una batería automatizada de pruebas (\texttt{verify\_pro.py}) que confirmó los criterios de robustez detallados en la Tabla~\ref{tab:pruebas}.
+
+\begin{table}[H]
+  \centering
+  \caption{Resumen de la batería automatizada de validación del sistema.}
+  \label{tab:pruebas}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}p{9.2cm}@{}}
+    \toprule
+    \textbf{Prueba ejecutada} & \textbf{Resultado verificado} \\
+    \midrule
+    Rechazo de falsos positivos (5 casos) & Imagen negra, blanca, ruido aleatorio, rectángulo vacío y cuadrícula $6\times 6$ sin pistas devolvieron \texttt{None} ($5/5$). \\
+    Muestras de referencia (\texttt{samples/}) & Detección automática y solución verificada en \texttt{clean}, \texttt{photo} y \texttt{colored\_tight} ($3/3$). \\
+    Escalado automático $7\times 7$ a $10\times 10$ & Tableros generados con perspectiva e iluminación sintética detectados automáticamente con tamaño exacto y resueltos ($4/4$). \\
+    Regla estricta sin tablero & Verificado \texttt{0} píxeles modificados en \texttt{scan}, \texttt{ar}, \texttt{tutor} y \texttt{vr\_robot} tras retirar el tablero (incluso con Ejes 3D activos). \\
+    Rendimiento Inspector CV 2$\times$2 & Generación completa del mosaico en $17.0$\,ms y tolerancia a resoluciones impares ($643\times 481$). \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =========================================================
+% 8. CONCLUSIONES Y TRABAJO FUTURO
+% =========================================================
+\section{Conclusiones y Trabajo Futuro}
+
+Los resultados obtenidos demuestran que un pipeline cuidadosamente diseñado mediante \textbf{visión por computador clásica} permite abordar de forma fiable y en tiempo real ($45.7$\,ms de lectura, $98.6\%$ de confianza media y $0$ falsos positivos en escenas vacías) la detección automática de tableros Marupeke de $6\times 6$ a $10\times 10$ bajo inclinaciones pronunciadas ($59^\circ$). La integración con el resolutor por propagación de restricciones, la proyección 3D mediante \texttt{solvePnPGeneric} y el renderizado PyBullet sin suelo dan lugar a una experiencia interactiva completa que abarca desde la guía lógica paso a paso (Tutor AR) hasta la ejecución por un brazo robótico virtual en cámara o físico en PyBullet ($1.39$\,mm de error máximo).
+
+Como líneas futuras de ampliación destacan: (a) la calibración intrínseca automática específica de la webcam mediante patrón de tablero de ajedrez para afinar aún más la pose 3D, (b) el soporte para detección simultánea de múltiples tableros en un mismo encuadre y (c) el envío de trayectorias a un brazo robótico real mediante ROS\,2 manteniendo la retroalimentación visual en bucle cerrado.
+
+\end{document}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Duplicate archive
+memoria_marupeke_overleaf.zip
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
