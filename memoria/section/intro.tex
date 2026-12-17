@@ -1,0 +1,31 @@
+\section{Introducción y Objetivos}
+
+El \textit{Marupeke} es un rompecabezas lógico de lápiz y papel sobre una cuadrícula cuadrada de dimensión $N \times N$. Cada casilla puede contener inicialmente un bloque sólido negro (\texttt{\#}), una pista de círculo (\texttt{O}), una pista de cruz (\texttt{X}) o permanecer vacía (\texttt{.}). El objetivo consiste en rellenar todas las celdas vacías con \texttt{O} o \texttt{X} satisfaciendo la única regla estructural del juego: \textbf{no pueden aparecer tres símbolos iguales consecutivos} (\texttt{O-O-O} ni \texttt{X-X-X}) en dirección horizontal, vertical ni en ninguna de las dos diagonales. Los bloques negros (\texttt{\#}) interrumpen cualquier secuencia y no computan como símbolo.
+
+El proyecto \textbf{Marupeke Vision Studio} aborda la lectura automática de tableros reales frente a una cámara y su resolución física o aumentada empleando exclusivamente \textbf{visión por computador clásica}, evitando la necesidad de conjuntos de entrenamiento etiquetados, GPUs o pesos de redes neuronales. La Figura~\ref{fig:cam_entrada} muestra un fotograma real capturado por una webcam frente a una tableta inclinada que exhibe un tablero Marupeke $6\times 6$, escenario representativo de las condiciones de perspectiva oblicua, reflejos suaves y entorno doméstico no controlado que el sistema debe resolver.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{01_camara_original.png}
+    \caption{Captura original de cámara ($640\times 480$\,px).}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{02_deteccion_escaneo.png}
+    \caption{Detección automática $6\times 6$ con marco AR.}
+  \end{subfigure}
+  \caption{Entrada real desde cámara (izquierda) y detección automática del cuadrilátero y dimensión $6\times 6$ sin selector manual de tamaño (derecha), procedentes del repositorio.}
+  \label{fig:cam_entrada}
+\end{figure}
+
+Los objetivos técnicos fijados en el desarrollo del sistema son:
+\begin{enumerate}
+  \item \textbf{Autodetección de tamaño y visión \SI{100}{\percent} clásica:} localizar automáticamente el cuadrilátero del tablero y determinar su dimensión $N \in \{6, 7, 8, 9, 10\}$ en vídeo en directo ($N \in \{4, \dots, 10\}$ en imagen estática) mediante perfiles periódicos 1D, sin requerir que el usuario seleccione el tamaño manualmente.
+  \item \textbf{Ausencia de falsos positivos y renderizado estricto:} garantizar mediante filtros geométricos, espectrales y semánticos que, cuando no existe ningún tablero Marupeke válido en el encuadre, el vídeo permanece completamente limpio sin contornos ni superposiciones residuales.
+  \item \textbf{Resolución lógica explicable:} validar el tablero leído, detectar contradicciones previas, resolver mediante propagación de restricciones y \textit{backtracking} con verificación de unicidad, y generar explicaciones legibles para cada deducción.
+  \item \textbf{Integración multimodal (AR, Tutor, Robot VR y PyBullet):} ofrecer cuatro experiencias de resolución sobre el mismo núcleo visual, incluyendo un brazo robótico \textbf{Franka Panda} compuesto en Realidad Virtual sobre el vídeo de cámara mediante estimación de pose 3D (\texttt{solvePnPGeneric}) y una simulación física completa \textit{pick-and-place} en PyBullet.
+  \item \textbf{Observabilidad óptica en directo:} incorporar un mosaico \textit{Inspector CV 2$\times$2}, proyección de ejes 3D con vectores de flujo óptico Lucas-Kanade, detector visual de errores 3-en-raya y telemetría continua de nitidez, uniformidad de iluminación e inclinación.
+\end{enumerate}

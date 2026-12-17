@@ -1,0 +1,139 @@
+\section{Modos Interactivos y Simulación Robótica}
+
+Sobre el tablero detectado y resuelto, \textit{Marupeke Vision Studio} ofrece cuatro modos de resolución y tres herramientas de análisis óptico en vivo.
+
+\subsection{Modo Realidad Aumentada (AR)}
+
+La función \texttt{render\_ar\_solution\_overlay} (\texttt{marupeke\_vision.py}) dibuja únicamente las celdas inicialmente vacías sobre un lienzo canónico de resolución $\max(600, 100N)$, empleando círculos azules para \texttt{O} y cruces rojas para \texttt{X} con halo blanco de contraste y un sombreado suave por celda, junto con las líneas refinadas de cuadrícula. Mediante \texttt{cv2.getPerspectiveTransform} y \texttt{cv2.warpPerspective}, la capa RGBA se proyecta inversamente sobre el cuadrilátero seguido en cámara y se mezcla por alfa, rematada por un marco esmeralda con escuadras y la etiqueta \texttt{AR NxN RESUELTO} (Figura~\ref{fig:modo_ar}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{05_modo_ar.png}
+    \caption{Superposición AR en perspectiva.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{10_gui_ar.png}
+    \caption{Interfaz completa con modo AR activo.}
+  \end{subfigure}
+  \caption{Modo Realidad Aumentada: proyección en perspectiva de las 25 celdas deducidas sobre el tablero real $6\times 6$ e integración en la interfaz gráfica.}
+  \label{fig:modo_ar}
+\end{figure}
+
+\subsection{Modo Tutor Paso a Paso (Pistas AR)}
+
+La función \texttt{render\_tutor\_step\_overlay} (\texttt{classical\_cv\_studio.py}) recorre secuencialmente \texttt{move\_order} permitiendo avanzar o retroceder paso a paso desde los botones o el teclado. En cada iteración muestra las celdas ya reveladas, dibuja un haz dorado conectando las tres casillas del triplete causal (\texttt{MoveExplanation.triplet}), encuadra en ámbar las dos pistas causantes y destaca la celda objetivo con el símbolo deducido (Figura~\ref{fig:modo_tutor}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{06_modo_tutor.png}
+    \caption{Triplete causal resaltado en perspectiva.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{11_gui_tutor.png}
+    \caption{Interfaz con barra explicativa del Tutor.}
+  \end{subfigure}
+  \caption{Modo Tutor Paso a Paso en el Paso 1/25: resalta el triplete vertical de la columna 1 y justifica en la barra inferior \textit{``Evita 3 'O' en columna -> 'X' en (3, 1)''}.}
+  \label{fig:modo_tutor}
+\end{figure}
+
+\subsection{Modo Robot en Realidad Virtual (AR/VR)}
+
+El módulo \texttt{vr\_robot\_ar.py} (\texttt{VirtualRobotAREngine}) superpone un brazo robótico \textbf{Franka Panda} 3D sobre la imagen real de cámara resolviendo el tablero pieza a pieza:
+\begin{enumerate}
+  \item \textbf{Estimación de pose 3D (\texttt{estimate\_board\_pose}):} modela el tablero como un cuadrado de lado \texttt{VR\_BOARD\_SIZE} $= \SI{0.26}{\meter}$ en el plano $Z=0$ y construye una matriz intrínseca \textit{pinhole} $K$ con focal aproximada $f = 0.90\max(W, H)$ y punto principal $(W/2, H/2)$. Resuelve $(R, \mathbf{t})$ mediante \texttt{cv2.solvePnPGeneric} con el método \texttt{SOLVEPNP\_IPPE\_SQUARE}, filtrando soluciones físicamente válidas ($t_z > \SI{0.05}{\meter}$ y cámara sobre el plano $Z_{\text{cam}} > \SI{0.02}{\meter}$) con respaldo automático en \texttt{SOLVEPNP\_ITERATIVE} y suavizado exponencial ($\alpha = 0.45$).
+  \item \textbf{Sincronización OpenCV $\rightarrow$ OpenGL:} convierte el sistema de cámara de OpenCV ($+X$ derecha, $+Y$ abajo, $+Z$ frente) al convenio OpenGL de PyBullet ($+X$ derecha, $+Y$ arriba, $-Z$ frente) premultiplicando por $\text{diag}(1, -1, -1, 1)$ y transponiendo a formato \textit{column-major}, junto con la matriz de proyección perspectiva calibrada con $(f, c_x, c_y)$, $\text{near} = \SI{0.02}{\meter}$ y $\text{far} = \SI{5.0}{\meter}$.
+  \item \textbf{Escena PyBullet \textit{headless} sin suelo:} en un hilo dedicado con \texttt{p.DIRECT} se carga \texttt{franka\_panda/panda.urdf} (escala $0.42$, base en $[0.0, 0.175, 0.0]\,\text{m}$, orientación $-\pi/2$), un pedestal compacto y dos dispensadores laterales de piezas \texttt{'O'} (azul-blanco) y \texttt{'X'} (rojo). No se carga \texttt{plane.urdf} para mantener el fondo con identificador de segmentación negativo.
+  \item \textbf{Cinemática inversa en 7 fases y composición:} cada movimiento (duración base $\SI{1.45}{\second}$ a $1.0\times$) interpola mediante \textit{smoothstep} siete fases: aproximación al dispensador, descenso, cierre de pinza, arco parabólico de transporte, descenso a la celda destino, apertura y retirada, calculando los 7 ángulos articulares con \texttt{p.calculateInverseKinematics}. El renderizado offscreen (\texttt{ER\_TINY\_RENDERER} con \texttt{ER\_SEGMENTATION\_MASK\_OBJECT\_AND\_LINKINDEX}, resolución máxima de render $540$\,px) genera una máscara booleana suavizada ($\text{seg} \ge 0$) para componer al robot y a las piezas sobre el frame real, con un \textit{fallback} geométrico 3D en OpenCV (\texttt{\_render\_opencv\_fallback}) si PyBullet no está disponible (Figura~\ref{fig:modo_vr}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{07_modo_robot_vr.png}
+    \caption{Franka Panda 3D manipulando pieza.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.54\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{12_gui_robot_vr.png}
+    \caption{Interfaz con barra de progreso violeta.}
+  \end{subfigure}
+  \caption{Modo Robot en Realidad Virtual: el brazo Franka Panda recoge piezas de los dispensadores laterales y las deposita sobre las celdas del tablero en perspectiva.}
+  \label{fig:modo_vr}
+\end{figure}
+
+\subsection{Simulador físico 3D en PyBullet}
+
+El script \texttt{pick\_and\_place.py} ejecuta la simulación física completa con gravedad ($g = \SI{-9.81}{\meter\per\second\squared}$), suelo (\texttt{plane.urdf}) y el brazo Franka Panda a escala real sobre cuatro bandejas compartimentadas $N\times N$ de lado $\SI{0.216}{\meter}$: tablero central en $[0.34, 0.00]\,\text{m}$, caja de bloques negros en $[0.59, 0.00]\,\text{m}$, caja de círculos azules en $[0.44, 0.28]\,\text{m}$ y caja de cruces rojas en $[0.44, -0.28]\,\text{m}$.
+
+Para soportar tableros hasta $10\times 10$ sin provocar fallos de memoria en \texttt{createCollisionShapeArray} (que puede fallar si recibe más de $16$ formas simultáneas en $N \ge 7$), \texttt{create\_compartment\_grid} agrupa los tabiques en lotes de máximo $12$ formas. Cada pieza se agarra mediante una restricción rígida temporal (\texttt{p.createConstraint} tipo \texttt{JOINT\_FIXED}) y se deposita en tres fases (o solo las celdas deducidas si se activa \texttt{-{}-preplace-initial}), midiendo al final la distancia euclídea entre cada pieza y el centro objetivo de su celda. La Figura~\ref{fig:pybullet} muestra los dos renderizados finales presentes en el repositorio.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{08_simulador_pybullet.png}
+    \caption{Simulación sobre tablero de cámara (\texttt{08\_simulador\_pybullet.png}).}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{debug_pybullet_final.png}
+    \caption{Captura alternativa con bandejas sobrantes (\texttt{debug\_pybullet\_final.png}).}
+  \end{subfigure}
+  \caption{Resultados gráficos de la simulación física en PyBullet archivados en el repositorio ($960\times 720$\,px).}
+  \label{fig:pybullet}
+\end{figure}
+
+\subsection{Herramientas de análisis CV en vivo}
+
+El módulo \texttt{classical\_cv\_studio.py} proporciona cuatro utilidades diagnósticas superponibles o en mosaico:
+\begin{itemize}
+  \item \textbf{Inspector CV 2$\times$2 (\texttt{render\_cv\_inspector\_mosaic}):} divide el encuadre en cuatro cuadrantes sincronizados: (1) pose 3D y flujo óptico, (2) segmentación Canny + umbral adaptativo, (3) tablero rectificado con normalización 2D y perfiles 1D horizontal/vertical, y (4) mapa de calor de confianza geométrica por celda y métricas ópticas (Figura~\ref{fig:inspector}).
+  \item \textbf{Tríada de ejes 3D y flujo óptico (\texttt{draw\_3d\_axes\_and\_flow}):} proyecta los ejes \texttt{X} (rojo), \texttt{Y} (verde) y \texttt{Z} (cian) de longitud $\SI{0.095}{\meter}$ con \texttt{cv2.projectPoints} junto a las esquinas Shi-Tomasi y vectores Lucas-Kanade (Figura~\ref{fig:ejes_errores}a).
+  \item \textbf{Detector visual de infracciones (\texttt{draw\_violation\_overlay}):} en modo escaneo, si \texttt{validate\_board} detecta tres \texttt{O} o tres \texttt{X} consecutivos, resalta el triplete en rojo translúcido con la etiqueta \texttt{ERROR NxN: 3 EN RAYA!} (Figura~\ref{fig:ejes_errores}b).
+  \item \textbf{Telemetría óptica (\texttt{compute\_optical\_metrics}):} calcula la varianza Laplaciana (\textit{Nítido} $\ge 90$, \textit{Aceptable} $\ge 35$, \textit{Borroso} $< 35$), la uniformidad de iluminación 2D $P_{15}/P_{85}$ entre celdas claras (\textit{Uniforme} $\ge 0.78$, \textit{Sombra leve} $\ge 0.55$, \textit{Sombra fuerte} $< 0.55$), la confianza media por celda y la inclinación 3D $\arccos(|R_{2,2}|)$ de la matriz de rotación PnP.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{03_inspector_cv_2x2.png}
+    \caption{Mosaico 2$\times$2 de visión clásica.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{13_gui_inspector.png}
+    \caption{Inspector integrado en la interfaz.}
+  \end{subfigure}
+  \caption{Inspector CV 2$\times$2 sobre la captura real de cámara, mostrando Canny + adaptativo, los picos periódicos de los perfiles 1D, inclinación de $59^\circ$ y confianza media del \SI{99}{\percent}.}
+  \label{fig:inspector}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{02b_deteccion_ejes3d.png}
+    \caption{Ejes 3D (PnP) y esquinas Shi-Tomasi.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{09_detector_errores_3enraya.png}
+    \caption{Detección automática de error \texttt{O-O-O}.}
+  \end{subfigure}
+  \caption{Herramientas complementarias: proyección de ejes 3D sobre la tableta real (izquierda) y alerta visual de tres círculos consecutivos sobre imagen de prueba (derecha).}
+  \label{fig:ejes_errores}
+\end{figure}

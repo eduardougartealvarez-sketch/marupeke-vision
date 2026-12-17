@@ -1,0 +1,43 @@
+\section{Interfaz Gráfica e Interfaces de Línea de Comandos}
+
+La aplicación principal (\texttt{marupeke\_camera\_app.py}) implementa una interfaz de escritorio en Tkinter con paleta oscura (\textit{Slate-Dark Studio}) sin librerías GUI adicionales:
+\begin{itemize}
+  \item \textbf{Cabecera superior:} logotipo vectorial $2\times 2$, pastilla dinámica de telemetría óptica (nitidez y ángulo 3D), indicador \texttt{AUTO $\bullet$ NxN} (sin selector manual de tamaño) y píldora de estado cromática.
+  \item \textbf{Viewport central y barra contextual:} muestra el vídeo o la imagen estática con borde codificado por color según el modo activo, barra contextual dinámica (controles \texttt{< Ant} / \texttt{Sig >} y razón lógica en modo Tutor; barra de progreso y botón \texttt{Repetir} en modo Robot VR) y barra inferior con fuente activa, iluminación, confianza media y botones \texttt{Inspector CV}, \texttt{Ejes 3D} y \texttt{Capturar}.
+  \item \textbf{Panel lateral y widgets propios:} incluye vista previa 2D sincronizada, botones vectoriales redondeados \texttt{ModernButton} dibujados sobre \texttt{Canvas}, selector segmentado \texttt{SpeedSelector} ($1.0\times$ / $2.0\times$ / $4.0\times$), casilla \texttt{Pistas iniciales ya en tablero (PyBullet)} y botones para alternar entre archivo de imagen y cámara en directo.
+\end{itemize}
+
+\subsection{Atajos de teclado verificados}
+
+La Tabla~\ref{tab:atajos} recoge exactamente los enlaces de teclado definidos en el método \texttt{\_bind\_shortcuts} de \texttt{MarupekeCameraApp}.
+
+\begin{table}[H]
+  \centering
+  \caption{Atajos de teclado implementados en \texttt{marupeke\_camera\_app.py}.}
+  \label{tab:atajos}
+  \begin{tabular}{@{}cl@{}}
+    \toprule
+    \textbf{Tecla} & \textbf{Acción ejecutada} \\
+    \midrule
+    \texttt{a} & Activar modo Solución en Realidad Aumentada (AR) \\
+    \texttt{t} & Activar modo Tutor Paso a Paso (Pistas AR) \\
+    \texttt{v} & Activar modo Robot en Realidad Virtual (AR/VR) \\
+    \texttt{i} & Alternar mosaico Inspector CV 2$\times$2 \\
+    \texttt{e} & Alternar superposición de Ejes 3D (PnP) y flujo óptico \\
+    \texttt{c} & Guardar captura PNG de la vista actual en \texttt{captures/} \\
+    \texttt{r} & Limpiar estado activo y reiniciar escaneo \\
+    \texttt{Flecha Der.} / \texttt{Espacio} & Avanzar al siguiente paso en modo Tutor AR \\
+    \texttt{Flecha Izq.} & Retroceder al paso anterior en modo Tutor AR \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Argumentos de línea de comandos}
+
+Todos los scripts principales exponen interfaces CLI verificadas mediante \texttt{argparse}:
+\begin{itemize}
+  \item \texttt{marupeke\_camera\_app.py}: admite \texttt{-{}-camera <idx>} (por defecto \texttt{0}), \texttt{-{}-image <ruta>}, \texttt{-{}-width <px>} (\texttt{1280}) y \texttt{-{}-height <px>} (\texttt{720}).
+  \item \texttt{pick\_and\_place.py}: admite argumento posicional opcional \texttt{image} (por defecto \texttt{samples/marupeke\_6x6\_photo.jpg}), \texttt{-{}-grid-size <N>}, \texttt{-{}-board-json <ruta>}, \texttt{-{}-preplace-initial}, \texttt{-{}-speed <factor>} (\texttt{1.0}), \texttt{-{}-debug-image <ruta>} (\texttt{debug\_marupeke.png}), \texttt{-{}-save-render <ruta>}, \texttt{-{}-no-gui} y \texttt{-{}-dry-run}.
+  \item \texttt{marupeke\_vision.py}: admite argumento posicional obligatorio \texttt{image}, \texttt{-{}-grid-size <N>} y \texttt{-{}-debug-out <ruta>} (\texttt{debug\_vision.png}).
+  \item \texttt{generate\_sample\_marupeke.py}: admite \texttt{-{}-out-dir <dir>} (\texttt{samples}), \texttt{-{}-grid-size <N>} (\texttt{6}) y \texttt{-{}-seed <int>} (\texttt{1}), generando las tres variantes (\texttt{\_clean.png}, \texttt{\_photo.jpg} y \texttt{\_colored\_tight.png}).
+\end{itemize}

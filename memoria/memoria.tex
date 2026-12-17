@@ -1,0 +1,30 @@
+% Compilación autónoma (dos pasadas para resolver el Índice y las referencias cruzadas):
+%   cd memoria && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex && pdflatex -interaction=nonstopmode -halt-on-error memoria.tex
+\input{config}
+
+\begin{document}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{3pt}
+\widowpenalty=10000  % Evita una última línea suelta al principio de la página siguiente (viudas)
+\clubpenalty=10000   % Evita una primera línea suelta al final de la página anterior (huérfanas)
+
+\include{section/portada}
+
+% Índice
+\newpage
+\tableofcontents
+\newpage
+
+\input{section/resumen}
+\input{section/intro}
+\input{section/arquitectura}
+\input{section/vision_clasica}
+\input{section/resolutor}
+\input{section/modos_interactivos}
+\input{section/interfaz}
+\input{section/resultados}
+\input{section/conclusiones}
+\input{section/bibliografia}
+
+\end{document}

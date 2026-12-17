@@ -1,0 +1,74 @@
+\section{Pipeline de Visión por Computador Clásica}
+
+El módulo \texttt{marupeke\_vision.py} implementa un pipeline determinista de visión clásica estructurado en seis etapas: segmentación de candidatos cuadriláteros, estimación espectral del orden de cuadrícula $N\times N$, filtrado estricto anti-falsos positivos, rectificación homográfica y refinamiento de líneas, normalización 2D de iluminación y clasificación geométrica invariante a escala.
+
+\subsection{Segmentación multitécnica de candidatos cuadriláteros}
+
+La función \texttt{\_extract\_quad\_candidates} prepara la imagen añadiendo un margen blanco perimetral (\texttt{pad = max(16, min(h, w) // 35)}) mediante \texttt{cv2.copyMakeBorder} para recuperar tableros próximos al borde del encuadre, convierte a escala de grises y aplica un suavizado Gaussiano $5\times 5$. A continuación extrae contornos sobre tres máscaras complementarias:
+\begin{enumerate}
+  \item \textbf{Umbral adaptativo Gaussiano invertido (\texttt{ADAPTIVE\_THRESH\_GAUSSIAN\_C}):} con tamaño de bloque \texttt{max(15, (min(h, w) // 20) | 1)} y constante $C = 7$, seguido de cierre morfológico $3\times 3$ y extracción jerárquica (\texttt{RETR\_TREE}). Permite detectar tableros sometidos a gradientes de luz o sombras diagonales.
+  \item \textbf{Detector de bordes Canny dilatado:} umbrales $45$ y $140$, dilatación $3\times 3$ y cierre morfológico $5\times 5$ con \texttt{RETR\_EXTERNAL}, útil ante trazos finos o tableros en color.
+  \item \textbf{Umbral global de Otsu invertido:} segmentación rápida de alto contraste con cierre $3\times 3$ y \texttt{RETR\_EXTERNAL}.
+\end{enumerate}
+
+Sobre los $18$ mayores contornos de cada máscara que superan el área mínima (\texttt{min\_area\_frac * img\_area}, con \texttt{0.025} en detección rápida de cámara y \texttt{0.04} en imagen estática), se ensayan cuatro tolerancias de aproximación poligonal (\texttt{cv2.approxPolyDP} con factores $0.015, 0.022, 0.032, 0.045$ del perímetro) reteniendo polígonos de 4 vértices. La función \texttt{\_is\_valid\_quad} exige convexidad (\texttt{cv2.isContourConvex}), longitud mínima de lado $\ge 30$\,px, relación entre lado máximo y mínimo $\le 1.9$ y razón entre lados opuestos $\le 1.55$. Posteriormente se deduplican cuadriláteros próximos (\texttt{tol\_px = 0.025 * min(h, w)}) y se ordenan las esquinas en sentido horario (\texttt{[TL, TR, BR, BL]}) mediante \texttt{\_order\_quad\_points}. Cuando \texttt{allow\_full\_image=True} (modo imagen estática), se añade la imagen completa como respaldo si su relación de aspecto está entre $0.65$ y $1.55$.
+
+\subsection{Detección automática de cuadrícula \texorpdfstring{$N\times N$}{NxN} mediante perfiles 1D}
+
+Para evitar confundir tableros de distinto tamaño ($6\times 6$ frente a $8\times 8$ o $10\times 10$) o sufrir saturación en el interior de los bloques negros sólidos \texttt{\#}, cada candidato se rectifica a $360\times 360$\,px ($400\times 400$\,px cuando se evalúan $N \ge 9$) y se procesa en \texttt{\_compute\_line\_profiles\_with\_strength}. Se aplica un operador morfológico \textit{black-hat} direccional estrecho de ancho $k_{\text{thin}} = \max(7, \min(19, (\min(h, w) // 35) \mid 1))$ combinado con la magnitud de gradientes direccionales Sobel ($3\times 3$):
+\begin{equation}
+  R_h = \text{BlackHat}_{(1, k_{\text{thin}})}(I) + 0.55\,|S_y(I)|, \qquad
+  R_v = \text{BlackHat}_{(k_{\text{thin}}, 1)}(I) + 0.55\,|S_x(I)|.
+\end{equation}
+Al promediar horizontal y verticalmente, suavizar con núcleo Gaussiano $1\times 5$ y normalizar entre los percentiles $10$ y $99.5$ (recortado a $[0, 1.5]$), se obtienen los perfiles 1D $p_h(y)$ y $p_v(x)$, junto con el contraste bruto de cada eje ($P_{98} - P_{20}$).
+
+Para cada tamaño candidato ($N \in \{6, 7, 8, 9, 10\}$ en \texttt{CAMERA\_GRID\_CANDIDATES} para vídeo en directo; $N \in \{4, 5, 6, 7, 8, 9, 10\}$ en imagen estática sin tamaño fijado), \texttt{\_score\_grid\_n\_1d\_detailed} evalúa los máximos locales en las $N-1$ posiciones esperadas de línea $k \cdot L/N$ (tolerancia $\pm 0.07 \cdot L/N$) y las medias en los $N$ centros de celda $(k+0.5)\cdot L/N$ (tolerancia $\pm 0.12 \cdot L/N$):
+\begin{equation}
+  \text{score}(N) = \mu_{\text{picos}}(N) + 0.45 \min_{\text{picos}}(N) - 1.45\,\mu_{\text{centros}}(N).
+\end{equation}
+Adicionalmente se calcula \texttt{peak\_ratio}, fracción de picos interiores que superan $\mu_{\text{centros}} + 0.20$. En \texttt{detect\_board\_quad\_fast}, el mejor candidato maximiza $\text{avg\_score} + 0.16\sqrt{\text{area\_frac}}$ (reduciendo previamente frames con lado mayor $> 720$\,px).
+
+\subsection{Barreras anti-falsos positivos}
+
+Para garantizar cero detecciones fantasma sobre fondos lisos, ropa o cuadrículas vacías, \texttt{detect\_board\_quad\_fast} y \texttt{extract\_board\_from\_frame} aplican cinco comprobaciones consecutivas:
+\begin{enumerate}
+  \item \textbf{Desviación típica mínima:} $\sigma(I_{\text{warped}}) \ge 14.0$ en el recorte rectificado.
+  \item \textbf{Contraste bruto por eje:} $\min(c_h, c_v) \ge 11.0$ antes de normalizar los perfiles 1D.
+  \item \textbf{Regularidad de picos interiores:} $\text{min\_peak\_ratio} \ge 0.72$ en ambos ejes.
+  \item \textbf{Puntuación espectral mínima:} $\text{avg\_score} \ge 0.66$ (por defecto) y $\min(s_h, s_v) \ge 0.66 \times 0.76$.
+  \item \textbf{Validación semántica del contenido:} \texttt{extract\_board\_from\_frame} exige al menos $2$ pistas reales (\texttt{\#}, \texttt{O} o \texttt{X}) y una fracción de bloques $\le 0.62\,N^2$, rechazando tableros vacíos o regiones oscuras uniformes.
+\end{enumerate}
+
+\subsection{Homografía, normalización 2D IRLS y clasificación de celdas}
+
+Fijado $N$, el tablero se rectifica a resolución $\max(600, 100N)$ píxeles mediante transformación perspectiva bicúbica. La función \texttt{\_refine\_grid\_lines} ajusta localmente cada una de las $N+1$ líneas horizontales y verticales buscando el máximo del perfil en una ventana alrededor de la posición uniforme.
+
+Seguidamente, \texttt{\_normalize\_illumination} corrige sombras y viñeteado sin oscurecer ni saturar los bloques negros \texttt{\#}. Para ello extrae el percentil $85$ del parche interior de cada celda, descarta celdas oscuras mediante un umbral inicial y realiza dos iteraciones de ajuste por mínimos cuadrados tipo IRLS (eliminando celdas cuyo residuo respecto a la predicción supere $28.0$ niveles) sobre una superficie polinomial cuadrática (si hay al menos 10 celdas claras; lineal en caso contrario):
+\begin{equation}
+  S(x,y) = c_0 + c_1 x + c_2 y + c_3 x^2 + c_4 xy + c_5 y^2, \qquad
+  I_{\text{norm}}(x,y) = \text{clip}\!\left(I(x,y)\,\frac{250.0}{S(x,y)},\,0,\,255\right).
+\end{equation}
+
+Cada celda normalizada se recorta al \SI{72}{\percent} interior (margen del \SI{14}{\percent} por lado), se reescala a $80\times 80$ y se evalúa sobre su canal de oscuridad efectivo $E = \min(I_{\text{gray}}, \min_c I_{\text{BGR},c})$ en \texttt{classify\_cell}:
+\begin{itemize}
+  \item \textbf{Bloque sólido (\texttt{\#}):} se detecta si la celda es mayoritariamente oscura incluyendo las cuatro esquinas (\texttt{dark\_130 > 0.55} y \texttt{corner\_dark > 0.50}, o \texttt{dark\_180 > 0.72} con baja varianza), o bien como cuadrado sólido centrado con margen blanco exterior (\texttt{center\_density > 0.85}, \texttt{filled\_solidity > 0.90}, \texttt{filled\_rectangularity > 0.86}, \texttt{filled\_circularity < 0.835}, \texttt{fill\_ink\_ratio > 0.85} y baja saturación HSV $< 70.0$, caso típico de tableros impresos como \texttt{samples/marupeke\_6x6\_photo.jpg}).
+  \item \textbf{Celda vacía (\texttt{.}):} se asigna si el contraste local $P_{90} - P_5 < 32.0$ o si la proporción de tinta limpia tras umbralización Otsu acotada y limpieza morfológica (\texttt{\_clean\_foreground\_mask}) es inferior al \SI{1.5}{\percent}.
+  \item \textbf{Círculo (\texttt{O}) frente a cruz (\texttt{X}):} la máscara de tinta se centra manteniendo proporción en un lienzo $64\times 64$ (\texttt{\_center\_and\_resize\_mask}) y se combinan cinco evidencias ponderadas: (A) densidad radial centro ($r \le 0.24$) frente a anillo ($0.55 \le r \le 1.05$); (B) detección de agujero interno centrado mediante jerarquía \texttt{RETR\_CCOMP} con cierres morfológicos $k \in \{1, 3, 5\}$ para trazos manuscritos; (C) solidez y circularidad de la silueta rellena; (D) razón de energía angular en ejes cardinales frente a diagonales; y (E) diferencia de similitud coseno máxima frente a plantillas canónicas de \texttt{O} (hueca y rellena) y \texttt{X}.
+\end{itemize}
+
+La Figura~\ref{fig:pipeline_debug} muestra la salida diagnóstica generada por el sistema en tres paneles sobre la captura de cámara y sobre la fotografía sintética de ejemplo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{04_pipeline_debug.png}
+  \caption{Salida diagnóstica de tres paneles sobre la captura real de cámara: (1) contorno cuadrilátero detectado, (2) tablero rectificado con líneas refinadas y símbolos clasificados, y (3) solución calculada.}
+  \label{fig:pipeline_debug}
+\end{figure}
+
+\subsection{Estabilización temporal y seguimiento híbrido}
+
+En vídeo continuo, \texttt{BoardTrackerController} aplica dos mecanismos complementarios:
+\begin{itemize}
+  \item \textbf{Estabilización por votación mayoritaria:} \texttt{\_stabilize\_board} mantiene una cola deslizante de hasta $5$ lecturas del mismo tamaño $N$ y decide el símbolo de cada celda por mayoría, eliminando parpadeos aislados de clasificación.
+  \item \textbf{Seguimiento híbrido (redetección + Lucas-Kanade/RANSAC):} al bloquear un modo activo (\textit{AR}, \textit{Tutor} o \textit{Robot VR}), cada frame intenta primero \texttt{detect\_board\_quad\_fast} con umbral relajado (\texttt{min\_grid\_score=0.44}). Si falla (por inclinación o desenfoque de movimiento), rastrea hasta $60$ esquinas Shi-Tomasi (\texttt{goodFeaturesToTrack}) mediante flujo óptico piramidal \texttt{cv2.calcOpticalFlowPyrLK} (ventana $21\times 21$, $3$ niveles) y estima la homografía mediante RANSAC (umbral $4.0$\,px, mínimo $6$ \textit{inliers}). El cuadrilátero resultante se valida con \texttt{verify\_board\_quad\_present} y se suaviza exponencialmente (\texttt{\_smooth\_quad}, $\alpha = 0.45$). Si se pierden más de $3$ frames consecutivos, toda superposición y el Robot VR se ocultan de inmediato.
+\end{itemize}

@@ -1,0 +1,47 @@
+\section{Arquitectura Modular y Concurrencia}
+
+El repositorio implementa el sistema completo en siete módulos Python desacoplados en el directorio raíz, sin dependencias de aprendizaje profundo. La Tabla~\ref{tab:modulos} resume los archivos fuente verificados en el código, su extensión real y su responsabilidad dentro del flujo de datos.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Módulos Python verificados en el repositorio y su responsabilidad técnica.}
+  \label{tab:modulos}
+  \begin{tabular}{@{}p{5.2cm}cp{8.2cm}@{}}
+    \toprule
+    \textbf{Módulo} & \textbf{Líneas} & \textbf{Responsabilidad principal} \\
+    \midrule
+    \texttt{marupeke\_vision.py} & 1358 & Segmentación multitécnica de candidatos cuadriláteros, estimación espectral de $N$, filtros anti-falsos positivos, homografía, normalización IRLS 2D, clasificación geométrica de celdas y renderizado AR. \\
+    \texttt{marupeke\_solver.py} & 413 & Modelado de tripletes en 4 direcciones, validación inicial, propagación FIFO (\texttt{\_propagate}), búsqueda \textit{backtracking} con chequeo de unicidad y generador de explicaciones (\texttt{explain\_move}). \\
+    \texttt{classical\_cv\_studio.py} & 567 & Telemetría óptica (\texttt{compute\_optical\_metrics}), tríada 3D + flujo óptico, detector de infracciones 3-en-raya, Tutor AR paso a paso e Inspector CV 2$\times$2. \\
+    \texttt{vr\_robot\_ar.py} & 877 & Estimación de pose 3D (\texttt{estimate\_board\_pose}), conversión OpenCV$\rightarrow$OpenGL, escena PyBullet \textit{headless} sin suelo, animación IK en 7 fases y composición por máscara de segmentación (con \textit{fallback} OpenCV). \\
+    \texttt{pick\_and\_place.py} & 863 & Simulación robótica física completa en PyBullet con Franka Panda, generación por lotes de 4 bandejas compartimentadas $N\times N$, agarre por \texttt{createConstraint} y verificación de posición final. \\
+    \texttt{marupeke\_camera\_app.py} & 2061 & Controlador concurrente \texttt{BoardTrackerController}, estabilización temporal, seguimiento híbrido Lucas-Kanade + RANSAC e interfaz Tkinter (\textit{Slate-Dark Studio}). \\
+    \texttt{generate\_sample\_marupeke.py} & 218 & Generador de puzzles con solución única e imágenes de prueba limpias, coloreadas sin margen y fotografías sintéticas con perspectiva, sombra y ruido. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Flujo de datos entre módulos}
+
+La arquitectura separa la percepción visual, la lógica combinatoria, la visualización diagnóstica y la actuación robótica:
+\begin{itemize}
+  \item En ejecución interactiva (\texttt{marupeke\_camera\_app.py}), cada frame capturado alimenta a \texttt{BoardTrackerController.process\_worker\_frame}, que invoca a \texttt{extract\_board\_from\_frame} (\texttt{marupeke\_vision.py}) durante el modo escaneo o alterna entre \texttt{detect\_board\_quad\_fast} y flujo óptico piramidal cuando hay un modo activo fijado (\textit{AR}, \textit{Tutor} o \textit{Robot VR}).
+  \item El tablero estabilizado se valida y resuelve mediante \texttt{validate\_board} y \texttt{solve\_marupeke} (\texttt{marupeke\_solver.py}) con caché de hasta 64 tableros y límite temporal de \SI{0.6}{\second}.
+  \item La capa de visualización llama según el modo activo a \texttt{render\_ar\_solution\_overlay}, \texttt{render\_tutor\_step\_overlay}, \texttt{VirtualRobotAREngine.composite\_onto\_frame} o \texttt{render\_cv\_inspector\_mosaic}.
+  \item Al pulsar el botón de simulación física, \texttt{export\_board\_json} serializa \texttt{initial\_board}, \texttt{solution}, \texttt{move\_order} y \texttt{num\_solutions} en un archivo JSON temporal y lanza \texttt{pick\_and\_place.py -{}-board-json} como subproceso independiente.
+\end{itemize}
+
+\subsection{Modelo de concurrencia en cuatro hilos}
+
+Para evitar bloqueos de la interfaz gráfica durante el procesado de imagen o el renderizado 3D offscreen, la aplicación coordina cuatro hilos protegidos mediante objetos \texttt{threading.Lock} y \texttt{threading.Event}:
+\begin{enumerate}
+  \item \textbf{Hilo de captura (\texttt{\_capture\_loop}):} lee continuamente frames de \texttt{cv2.VideoCapture} (o mantiene la imagen estática cargada) bajo \texttt{\_frame\_lock}, con pausas de \SI{20}{\milli\second}--\SI{80}{\milli\second} según disponibilidad.
+  \item \textbf{Hilo de visión clásica (\texttt{\_vision\_loop}):} copia el último frame disponible y ejecuta \texttt{process\_worker\_frame} (detección o seguimiento óptico, estabilización por ventana deslizante de hasta 5 lecturas, cálculo de telemetría y caché de resolución).
+  \item \textbf{Hilo propietario de PyBullet VR (\texttt{VirtualRobotAREngine.\_worker\_loop}):} ejecuta de forma aislada todas las llamadas a la instancia \texttt{p.DIRECT} de PyBullet en un único hilo propietario, calculando la cinemática inversa de los 7 grados de libertad del Franka Panda y generando los búferes \texttt{\_rendered\_rgb} y \texttt{\_rendered\_alpha}.
+  \item \textbf{Hilo principal de interfaz Tkinter (\texttt{\_ui\_tick}):} se programa cada \SI{30}{\milli\second} (\texttt{root.after(30, ...)}), compone en tiempo real la capa gráfica activa mediante \texttt{render\_display\_frame} y actualiza el lienzo de vista previa, los indicadores de estado y la barra contextual.
+\end{enumerate}
+
+\subsection{Dependencias verificadas}
+
+A partir de las importaciones directas de los siete scripts, las dependencias del sistema son Python 3.10+ junto con \texttt{opencv-python} (\texttt{cv2}), \texttt{numpy}, \texttt{pillow} (\texttt{PIL}), \texttt{pybullet} (con \texttt{pybullet\_data}) y \texttt{tkinter} (integrado en la biblioteca estándar o mediante \texttt{python3-tk} en Debian/Ubuntu). Cabe señalar que el repositorio no incluye un archivo \texttt{requirements.txt} con versiones fijadas, por lo que las versiones exactas instaladas originalmente durante la captura del autor no están especificadas en el árbol de código.

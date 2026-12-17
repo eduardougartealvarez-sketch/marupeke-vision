@@ -1,0 +1,22 @@
+\section{Resolutor Lógico y Explicador de Deducciones}
+
+El módulo \texttt{marupeke\_solver.py} implementa un resolutor combinatorio exacto basado únicamente en la biblioteca estándar de Python (\texttt{collections.deque}, \texttt{dataclasses} y \texttt{time}), sin dependencias externas.
+
+\subsection{Representación mediante tripletes y validación}
+
+Dado un tablero cuadrado $N \times N$ con valores en $\{\texttt{'.'}, \texttt{'\#'}, \texttt{'O'}, \texttt{'X'}\}$, la función \texttt{\_build\_triplets} precalcula todas las secuencias de tres celdas consecutivas $(p_0, p_1, p_2)$ en las cuatro direcciones fundamentales $\{(0,1), (1,0), (1,1), (1,-1)\}$ y construye la tabla inversa \texttt{cell\_to\_triplets} que asocia cada celda con los tripletes a los que pertenece. Antes de iniciar la búsqueda, \texttt{validate\_board} comprueba la dimensión cuadrada y la validez de símbolos, devolviendo todas las infracciones existentes de tres \texttt{O} o tres \texttt{X} consecutivos.
+
+\subsection{Propagación de restricciones y \textit{backtracking} con unicidad}
+
+El algoritmo \texttt{solve\_marupeke} combina deducción local y ramificación heurística:
+\begin{enumerate}
+  \item \textbf{Propagación FIFO (\texttt{\_propagate}):} mantiene una cola de tripletes pendientes sin repetición. Todo triplete que contenga un bloque \texttt{'\#'} se ignora, pues nunca puede violar la regla de 3 en raya. Si un triplete presenta tres \texttt{'O'} o tres \texttt{'X'}, devuelve contradicción inmediata (\texttt{False}). Si contiene exactamente dos símbolos iguales y un hueco \texttt{'.'}, fuerza el símbolo opuesto en la celda vacía, registra la deducción y encola únicamente los tripletes vecinos afectados.
+  \item \textbf{Selección heurística de ramificación (\texttt{\_select\_branch\_cell}):} cuando la propagación alcanza un punto fijo sin completar el tablero, selecciona la celda vacía que maximiza $\sum (1 + 3 \cdot \text{filled})$ sobre todos sus tripletes activos (sin \texttt{'\#'}), priorizando las casillas más restringidas para podar el árbol de búsqueda cuanto antes.
+  \item \textbf{Búsqueda \textit{backtracking} con límite temporal y unicidad:} prueba recursivamente \texttt{'O'} y \texttt{'X'} sobre la celda elegida, deshaciendo limpiamente las asignaciones propagadas al retroceder. Cuando \texttt{check\_unique=True}, detiene la búsqueda al hallar hasta $2$ soluciones (\texttt{num\_solutions}), certificando si la solución es única. Opcionalmente acepta \texttt{timeout\_sec} (fijado a \SI{0.6}{\second} en el controlador en tiempo real).
+\end{enumerate}
+
+La función \texttt{verify\_solution} comprueba de forma independiente que no queden celdas vacías, que todas las pistas iniciales se mantengan inalteradas y que \texttt{validate\_board} devuelva cero infracciones.
+
+\subsection{Generación de explicaciones lógicas paso a paso}
+
+A partir de la lista ordenada de asignaciones \texttt{move\_order} generada durante la resolución, las funciones \texttt{explain\_move} y \texttt{build\_move\_explanations} simulan el tablero movimiento a movimiento y buscan un triplete causal con dos símbolos opuestos ya presentes en fila, columna o diagonal. Cuando existe, construyen un objeto \texttt{MoveExplanation} con la terna exacta de coordenadas \texttt{triplet} y una razón textual legible en formato 1-indexado, por ejemplo: \textit{``Evita 3 'O' en columna -> 'X' en (3, 1)''}. En deducciones globales por bifurcación, genera el mensaje \textit{``Deducción lógica única -> '<sym>' en (r, c)''}.

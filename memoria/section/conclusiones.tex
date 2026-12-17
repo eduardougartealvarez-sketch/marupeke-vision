@@ -1,0 +1,21 @@
+\section{Conclusiones y Trabajo Futuro}
+
+El análisis integral del código fuente y los artefactos gráficos de \textbf{Marupeke Vision Studio} muestra una arquitectura completa y coherente construida íntegramente sobre \textbf{visión por computador clásica} y técnicas geométricas deterministas:
+\begin{itemize}
+  \item La combinación de segmentación multitécnica, perfiles 1D con \textit{black-hat} direccional y Sobel, cinco barreras anti-falsos positivos y normalización de iluminación IRLS proporciona una base sólida en código para abordar tableros $6\times 6$--$10\times 10$ sin selector manual ni modelos neuronales.
+  \item La separación en cuatro hilos (\texttt{capture}, \texttt{vision}, \texttt{vr\_pybullet} y Tkinter) evita bloqueos de interfaz y desacopla el cálculo de cinemática inversa y renderizado \textit{headless} del Franka Panda respecto al refresco visual.
+  \item La verificación local directa confirma la validez sintáctica de los siete módulos y el funcionamiento exacto, determinista y ultrarrápido (\SI{0.333}{\milli\second}) del resolutor \texttt{marupeke\_solver.py} y de su generador de explicaciones lógicas sobre el caso real de estudio.
+\end{itemize}
+
+\subsection{Limitaciones y carencias detectadas en el repositorio}
+
+Durante la inspección exhaustiva del repositorio se identificaron las siguientes limitaciones prácticas:
+\begin{enumerate}
+  \item \textbf{Falta de \texttt{requirements.txt} y scripts de prueba:} el repositorio no incluye un archivo de dependencias con versiones fijadas ni el script de regresión \texttt{verify\_pro.py} mencionado en \texttt{memoria\_overleaf/main.tex}, lo que impide reproducir automáticamente dicha batería.
+  \item \textbf{Parámetros intrínsecos aproximados en pose 3D:} \texttt{estimate\_board\_pose} asume distancia focal $f = 0.90\max(W,H)$, centro óptico exacto y distorsión nula, lo cual es suficiente para AR/VR sobre webcams estándar pero introduce incertidumbre métrica frente a una calibración intrínseca dedicada.
+  \item \textbf{Dependencia de entorno para ejecución completa:} la ejecución de la interfaz gráfica, la cámara en directo y PyBullet requiere \texttt{opencv-python}, \texttt{numpy}, \texttt{pillow}, \texttt{pybullet}, \texttt{python3-tk} y acceso a dispositivo de vídeo o entorno gráfico, no disponibles en este entorno de verificación sin cabeza ni dependencias externas instaladas.
+\end{enumerate}
+
+\subsection{Líneas futuras}
+
+Como extensiones directas del sistema destacan: (a) añadir \texttt{requirements.txt} y recuperar o implementar pruebas unitarias y de regresión reproducibles sobre \texttt{samples/} y tableros sintéticos $7\times 7$--$10\times 10$; (b) incorporar calibración intrínseca de cámara mediante patrón de ajedrez para mejorar la precisión de \texttt{solvePnPGeneric}; y (c) exportar trayectorias articulares hacia un manipulador real mediante ROS\,2 manteniendo la retroalimentación visual en lazo cerrado.

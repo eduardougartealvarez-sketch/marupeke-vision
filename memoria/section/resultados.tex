@@ -1,0 +1,101 @@
+\section{Validación y Resultados Experimentales}
+
+Con el fin de mantener una trazabilidad estricta entre lo comprobado directamente en este entorno y los resultados previamente registrados por el autor, esta sección separa explícitamente tres niveles de evidencia: (1) comprobaciones ejecutadas localmente, (2) métricas documentadas en el repositorio y respaldadas por sus capturas gráficas (no re-ejecutadas localmente), y (3) pruebas citadas no verificables por ausencia del script correspondiente.
+
+\subsection{Resultados verificados localmente}
+
+Durante la auditoría local del repositorio clonado se ejecutaron las siguientes comprobaciones reproducibles:
+\begin{enumerate}
+  \item \textbf{Integridad sintáctica de los 7 módulos Python:} el análisis de árbol sintáctico (\texttt{ast.parse}) sobre los siete archivos \texttt{.py} del repositorio finalizó sin errores.
+  \item \textbf{Inventario completo de imágenes y ausencia de vídeos:} se verificaron 19 archivos gráficos en el repositorio (14 figuras en \texttt{memoria\_overleaf/figuras/}, 3 muestras en \texttt{samples/}, \texttt{debug\_marupeke.png} de $1856\times 634$\,px y \texttt{debug\_pybullet\_final.png} de $960\times 720$\,px). No existen archivos de vídeo en el repositorio.
+  \item \textbf{Ejecución local de \texttt{marupeke\_solver.py} sobre el tablero real $6\times 6$:} tomando exactamente el tablero inicial reconocido de la captura \texttt{01\_camara\_original.png} (Tabla~\ref{tab:tablero_vivo}), la ejecución directa de \texttt{solve\_marupeke}, \texttt{verify\_solution} y \texttt{build\_move\_explanations} arrojó:
+  \begin{itemize}
+    \item \texttt{solved = True}, \texttt{num\_solutions = 1} (solución única certificada), \texttt{verify\_solution = True}.
+    \item \textbf{25 movimientos deducidos} en un tiempo de ejecución medido localmente de \SI{0.333}{\milli\second}.
+    \item Coincidencia celda a celda con la matriz solución mostrada en la Tabla~\ref{tab:tablero_vivo} y en las figuras del repositorio.
+    \item Primera explicación generada: \textit{``Evita 3 'O' en columna -> 'X' en (3, 1)''}, sobre el triplete $((1,0), (2,0), (3,0))$ en índice $0$, coincidente con la Figura~\ref{fig:modo_tutor}.
+  \end{itemize}
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Tablero $6\times 6$ de la captura \texttt{01\_camara\_original.png} (izquierda) y solución única verificada localmente con \texttt{marupeke\_solver.py} (derecha).}
+  \label{tab:tablero_vivo}
+  \begin{tabular}{cc}
+    \textbf{Tablero inicial (3 \texttt{\#}, 8 pistas, 25 vacías)} & \textbf{Solución única verificada (\SI{0.333}{\milli\second})} \\[4pt]
+    $\begin{array}{|c|c|c|c|c|c|}
+      \hline
+      \cdot & \cdot & \mathbf{X} & \cdot & \cdot & \mathbf{X} \\ \hline
+      \mathbf{O} & \cdot & \cdot & \mathbf{O} & \cdot & \blacksquare \\ \hline
+      \cdot & \cdot & \cdot & \blacksquare & \cdot & \cdot \\ \hline
+      \mathbf{O} & \cdot & \cdot & \cdot & \cdot & \mathbf{O} \\ \hline
+      \mathbf{X} & \cdot & \blacksquare & \cdot & \cdot & \cdot \\ \hline
+      \cdot & \cdot & \cdot & \cdot & \mathbf{X} & \cdot \\ \hline
+    \end{array}$
+    &
+    $\begin{array}{|c|c|c|c|c|c|}
+      \hline
+      X & O & \mathbf{X} & O & X & \mathbf{X} \\ \hline
+      \mathbf{O} & O & X & \mathbf{O} & O & \blacksquare \\ \hline
+      X & X & O & \blacksquare & X & X \\ \hline
+      \mathbf{O} & X & O & X & O & \mathbf{O} \\ \hline
+      \mathbf{X} & O & \blacksquare & O & X & X \\ \hline
+      X & O & X & O & \mathbf{X} & O \\ \hline
+    \end{array}$
+  \end{tabular}
+\end{table}
+
+La Figura~\ref{fig:debug_sample} recoge asimismo el resultado diagnóstico archivado en el raíz del repositorio (\texttt{debug\_marupeke.png}) sobre la fotografía sintética \texttt{samples/marupeke\_6x6\_photo.jpg}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{debug_marupeke.png}
+  \caption{Imagen diagnóstica \texttt{debug\_marupeke.png} incluida en el repositorio sobre \texttt{samples/marupeke\_6x6\_photo.jpg} ($1856\times 634$\,px).}
+  \label{fig:debug_sample}
+\end{figure}
+
+\subsection{Resultados documentados en el repositorio (no re-ejecutados localmente)}
+
+Los valores de la Tabla~\ref{tab:metricas_repo} proceden de la memoria previa del repositorio (\texttt{memoria\_overleaf/main.tex}) y son coherentes con las lecturas visibles en las capturas de interfaz (\texttt{03\_inspector\_cv\_2x2.png}, \texttt{10\_gui\_ar.png}--\texttt{13\_gui\_inspector.png}: \textit{Aceptable}, \textit{3D: 59°}, \textit{Luz: Uniforme}, \textit{Conf: 99\%}, \textit{Score 0.92}). \textbf{No han sido re-ejecutados localmente} al no disponer en este entorno de cámara física (\texttt{/dev/video0}), entorno gráfico X11 ni las librerías \texttt{opencv-python} y \texttt{pybullet} instaladas en el Python del sistema.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Métricas de sesión en directo y simulación PyBullet documentadas en el repositorio (no re-ejecutadas localmente).}
+  \label{tab:metricas_repo}
+  \begin{tabular}{@{}p{5.4cm}p{9.4cm}@{}}
+    \toprule
+    \textbf{Métrica / Parámetro} & \textbf{Valor documentado en el repositorio (no re-ejecutado)} \\
+    \midrule
+    Resolución de cámara (\texttt{/dev/video0}) & $640 \times 480$\,px (verificado en metadatos de \texttt{01\_camara\_original.png}) \\
+    Tamaño detectado automáticamente & $6 \times 6$ (\texttt{grid\_score} $= 0.925$; mostrado \texttt{0.92} en Inspector CV) \\
+    Tiempo medio de detección y lectura & $45.7$\,ms por frame \\
+    Nitidez (varianza Laplaciana) & $57.5$ (\textit{Aceptable}, visible en \texttt{10\_gui\_ar.png}--\texttt{13\_gui\_inspector.png}) \\
+    Uniformidad de iluminación 2D & $0.916$ (\textit{Uniforme}, visible en barra inferior de GUI) \\
+    Ángulo de inclinación 3D (\texttt{solvePnP}) & $59.0^\circ$ (visible como \texttt{3D: 59°} / \texttt{Tilt 59deg}) \\
+    Confianza geométrica media & \SI{98.6}{\percent} (redondeada a \texttt{99\%} en la GUI) \\
+    Precisión física en PyBullet & $36/36$ celdas colocadas, error máx. $= 1.39$\,mm \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Pruebas citadas no verificables en el repositorio actual}
+
+La memoria original del repositorio (\texttt{memoria\_overleaf/main.tex}) hace referencia a una batería automatizada denominada \texttt{verify\_pro.py}. Dicho script \textbf{no existe en el repositorio clonado}, por lo que ninguno de sus resultados (Tabla~\ref{tab:pruebas_no_verif}) ha podido ser ejecutado ni contrastado localmente; se registran explícitamente como \textbf{no verificados}.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas citadas en \texttt{memoria\_overleaf/main.tex} cuyo script (\texttt{verify\_pro.py}) no está presente en el repositorio (estado: no verificado).}
+  \label{tab:pruebas_no_verif}
+  \begin{tabular}{@{}p{4.8cm}p{6.8cm}p{2.9cm}@{}}
+    \toprule
+    \textbf{Prueba citada} & \textbf{Resultado citado en Overleaf} & \textbf{Estado local} \\
+    \midrule
+    Rechazo de falsos positivos (5 casos) & Imagen negra, blanca, ruido, rectángulo vacío y cuadrícula sin pistas $\rightarrow$ \texttt{None} ($5/5$). & \textbf{No verificado} (script ausente) \\
+    Muestras de referencia (\texttt{samples/}) & Detección y solución en \texttt{clean}, \texttt{photo} y \texttt{colored\_tight} ($3/3$). & \textbf{No verificado} (sin \texttt{cv2}) \\
+    Escalado automático $7\times 7$ a $10\times 10$ & Tableros sintéticos con perspectiva e iluminación detectados y resueltos ($4/4$). & \textbf{No verificado} (script ausente) \\
+    Regla estricta sin tablero & \texttt{0} píxeles modificados tras retirar el tablero en los 4 modos. & \textbf{No verificado} (script ausente) \\
+    Rendimiento Inspector CV 2$\times$2 & Mosaico en $17.0$\,ms y tolerancia a resoluciones impares ($643\times 481$). & \textbf{No verificado} (script ausente) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
